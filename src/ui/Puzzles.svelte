@@ -1,0 +1,88 @@
+<script lang="ts">
+  import { Chess } from 'chess.js'
+  import { onDestroy } from 'svelte'
+  import { Session } from '../app/session.svelte'
+  import { groups, titleOf, type Side } from '../data/repertoire'
+  import type { Puzzle } from '../domain/drill'
+  import { buildTree } from '../domain/tree'
+  import Table from './Table.svelte'
+
+  const LEVELS = { facil: [0, 1200], medio: [1200, 1800], dificil: [1800, 4000] }
+
+  // Las etiquetas de Lichess son el nombre de la apertura sin signos y con guiones bajos.
+  const tag = (name: string) => name.replace(/[:,'’.]/g, '').replace(/\s+/g, '_')
+
+  let puzzles = $state.raw<Puzzle[]>([])
+  let failed = $state(false)
+  let level = $state<keyof typeof LEVELS>('facil')
+  let opening = $state('')
+  let current = $state.raw<Puzzle>()
+  let session = $state.raw<Session>()
+  let streak = $state(0)
+
+  const openings = $derived(groups
+    .filter((g) => g.gambit && puzzles.some((p) => p[5].startsWith(tag(g.name))))
+    .toSorted((a, b) => titleOf(a).localeCompare(titleOf(b))))
+  const pool = $derived(puzzles.filter((p) =>
+    p[3] >= LEVELS[level][0] && p[3] < LEVELS[level][1] && p[5].startsWith(opening)))
+
+  function next() {
+    session?.dispose()
+    const options = pool.length > 1 ? pool.filter((p) => p !== current) : pool
+    current = options[Math.floor(Math.random() * options.length)]
+    if (!current) return void (session = undefined)
+    const game = new Chess(current[1])
+    const [first, ...solution] = current[2].split(' ')
+    game.move(first)
+    const fen = game.fen()
+    const moves = solution.map((uci) => game.move(uci).san).join(' ')
+    session = new Session({
+      tree: buildTree([{ moves, book: 99 }]), side: fen.split(' ')[1] as Side, mode: 'practicar', fen, puzzle: true,
+      onfinish: (_, clean) => (streak = clean ? streak + 1 : 0),
+    })
+  }
+
+  import('../data/puzzles.json').then((m) => {
+    puzzles = m.default as unknown as Puzzle[]
+    next()
+  }, () => (failed = true))
+  onDestroy(() => session?.dispose())
+</script>
+
+<div class="head">
+  <div>
+    <h1>Ejercicios</h1>
+    <p>Posiciones de partidas reales que empezaron con un gambito. Racha: <strong>{streak}</strong></p>
+  </div>
+  <div class="filters">
+    <select class="field" bind:value={level} onchange={next} aria-label="Dificultad">
+      <option value="facil">Fácil</option><option value="medio">Medio</option><option value="dificil">Difícil</option>
+    </select>
+    <select class="field" bind:value={opening} onchange={next} aria-label="Gambito">
+      <option value="">Todos los gambitos</option>
+      {#each openings as g (g.id)}<option value={tag(g.name)}>{titleOf(g)}</option>{/each}
+    </select>
+  </div>
+</div>
+
+{#if failed}
+  <p>No se pudieron cargar los ejercicios. Recarga la página.</p>
+{:else if session && current}
+  {#key session}
+    <Table {session} title="Ejercicio">
+      {#snippet done()}<button class="btn main" onclick={next}>Siguiente ejercicio</button>{/snippet}
+    </Table>
+  {/key}
+  <p class="source">Dificultad {current[3]}. {current[5].replaceAll('_', ' ')}. <a href="https://lichess.org/training/{current[0]}" target="_blank" rel="noreferrer">Ver en Lichess</a></p>
+{:else if puzzles.length}
+  <p>No hay ejercicios de ese gambito con esa dificultad. Cambia uno de los dos filtros.</p>
+{:else}
+  <p>Cargando ejercicios…</p>
+{/if}
+
+<style>
+  .head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.8rem 2rem; margin-bottom: 1.1rem; }
+  .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .filters select { max-width: 100%; }
+  .source { margin-top: 1rem; color: var(--ink-soft); }
+</style>

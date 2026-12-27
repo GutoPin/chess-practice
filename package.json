@@ -1,0 +1,31 @@
+{
+  "name": "chess-practice",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "dependencies": {
+    "@fontsource-variable/familjen-grotesk": "^5.3.1",
+    "@fontsource/kalam": "^5.3.1",
+    "chess.js": "^1.4.0",
+    "chessground": "^9.2.1"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "5.9",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "data": "node scripts/build-data.mjs",
+    "wins": "node scripts/build-wins.mjs",
+    "puzzles": "node scripts/fetch-puzzles.mjs"
+  }
+}

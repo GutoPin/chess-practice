@@ -1,0 +1,21 @@
+[
+  { "name": "Mate del Englund", "group": "Englund Gambit", "side": "b", "slip": 10, "moves": "d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Bc3 Bb4 Qd2 Bxc3 Qxc3 Qc1#" },
+  { "name": "Mate del Stafford", "group": "Petrov's Defense: Stafford Gambit", "side": "b", "slip": 10, "moves": "e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 d3 Bc5 Bg5 Nxe4 Bxd8 Bxf2+ Ke2 Bg4#" },
+  { "name": "Mate ahogado del Budapest", "group": "Indian Defense: Budapest Gambit", "side": "b", "slip": 14, "moves": "d4 Nf6 c4 e5 dxe5 Ng4 Bf4 Nc6 Nf3 Bb4+ Nbd2 Qe7 a3 Ngxe5 axb4 Nd3#" },
+  { "name": "Golpe en g3 (Fajarowicz)", "group": "Indian Defense: Budapest Gambit", "side": "b", "slip": 10, "moves": "d4 Nf6 c4 e5 dxe5 Ne4 a3 d6 exd6 Bxd6 g3 Nxf2 Kxf2 Bxg3+" },
+  { "name": "Trampa Blackburne", "group": "Italian Game: Blackburne-Kostić Gambit", "side": "b", "slip": 8, "moves": "e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5 Nxf7 Qxg2 Rf1 Qxe4+ Be2 Nf3#" },
+  { "name": "Fegatello", "group": "Italian Game: Fried Liver Attack", "side": "w", "slip": 9, "gain": "ventaja", "moves": "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7 Kxf7 Qf3+ Ke6 Nc3" },
+  { "name": "Golpe e5 del Morra", "group": "Sicilian Defense: Smith-Morra Gambit", "side": "w", "slip": 13, "moves": "e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 d6 Bc4 Nf6 e5 Nxe5 Nxe5 dxe5 Bxf7+" },
+  { "name": "Trampa siberiana", "group": "Sicilian Defense: Smith-Morra Gambit", "side": "b", "slip": 16, "moves": "e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 e6 Bc4 Qc7 O-O Nf6 Qe2 Ng4 h3 Nd4" },
+  { "name": "Trampa del Elefante", "group": "Queen's Gambit", "side": "b", "slip": 10, "moves": "d4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5 Nxd5 Nxd5 Bxd8 Bb4+ Qd2 Bxd2+ Kxd2 Kxd8" },
+  { "name": "Trampa Lasker (promoción a caballo)", "group": "Queen's Gambit Declined: Albin Countergambit", "side": "b", "slip": 10, "moves": "d4 d5 c4 e5 dxe5 d4 e3 Bb4+ Bd2 dxe3 Bxb4 exf2+ Ke2 fxg1=N+" },
+  { "name": "Castigo a ...b5", "group": "Queen's Gambit", "side": "w", "slip": 5, "moves": "d4 d5 c4 dxc4 e3 b5 a4 c6 axb5 cxb5 Qf3" },
+  { "name": "Trampa Halosar", "group": "Blackmar-Diemer Gambit", "side": "w", "slip": 13, "moves": "d4 d5 e4 dxe4 Nc3 Nf6 f3 exf3 Qxf3 Qxd4 Be3 Qb4 O-O-O Bg4 Nb5 Bxf3 Nxc7#" },
+  { "name": "Mate del From", "group": "Bird Opening: From's Gambit", "side": "b", "slip": 6, "moves": "f4 e5 fxe5 d6 exd6 Bxd6 Nc3 Qh4+ g3 Qxg3+ hxg3 Bxg3#" },
+  { "name": "Dama perdida del Tennison", "group": "Zukertort Opening: Tennison Gambit", "side": "w", "slip": 9, "moves": "e4 d5 Nf3 dxe4 Ng5 Nf6 d3 exd3 Bxd3 h6 Nxf7 Kxf7 Bg6+" },
+  { "name": "Ab5+ gana la dama", "group": "French Defense: Milner-Barry Gambit", "side": "w", "slip": 13, "moves": "e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6 Bd3 cxd4 cxd4 Nxd4 Nxd4 Qxd4 Bb5+" },
+  { "name": "Mate contra fxe5", "group": "King's Gambit", "side": "b", "slip": 4, "moves": "e4 e5 f4 Bc5 fxe5 Qh4+ Ke2 Qxe4#" },
+  { "name": "Golpe en f7 del Escocés", "group": "Scotch Game: Scotch Gambit", "side": "w", "slip": 9, "gain": "ventaja", "moves": "e4 e5 Nf3 Nc6 d4 exd4 Bc4 Bc5 c3 dxc3 Bxf7+ Kxf7 Qd5+" },
+  { "name": "Mate de Légal", "group": "Philidor Defense", "side": "w", "slip": 9, "moves": "e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6 Nxe5 Bxd1 Bxf7+ Ke7 Nd5#" },
+  { "name": "Descubierta de la Petrov", "group": "Petrov's Defense", "side": "w", "slip": 7, "moves": "e4 e5 Nf3 Nf6 Nxe5 Nxe4 Qe2 Nf6 Nc6+" }
+]
