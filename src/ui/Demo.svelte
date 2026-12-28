@@ -1,7 +1,7 @@
 <script lang="ts">
   // Portada viva: reproduce las trampas del repertorio, una tras otra.
   import { Chess } from 'chess.js'
-  import { allTraps, findGroup, groups, worthPlaying } from '../data/repertoire'
+  import { allTraps, findGroup, groups, mateUrl, worthPlaying } from '../data/repertoire'
   import Board from './Board.svelte'
   import { reducedMotion } from './motion'
 
@@ -46,7 +46,7 @@
     <div class="now">
       <span><strong>{trap.name}</strong><span class="move">{moves[Math.min(ply, moves.length) - 1] ?? '…'}</span></span>
       <span class="actions">
-        <a class="btn main" href="#/g/{group.id}/trampas">Practicar trampa</a>
+        <a class="btn main" href={trap.moves.endsWith('#') ? mateUrl(trap.name) : `#/g/${group.id}/trampas`}>Practicar trampa</a>
         <button class="btn" onclick={() => (running = !running)}>{running ? 'Pausar' : 'Reproducir'}</button>
       </span>
     </div>

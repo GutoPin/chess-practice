@@ -5,6 +5,7 @@
   import Bot from './Bot.svelte'
   import Finder from './Finder.svelte'
   import GambitPage from './GambitPage.svelte'
+  import Mates from './Mates.svelte'
   import MyGames from './MyGames.svelte'
   import Library from './Library.svelte'
   import Puzzles from './Puzzles.svelte'
@@ -21,6 +22,7 @@
   <a class="brand" href="#/">Gambitero</a>
   <nav aria-label="Principal">
     <a href="#/" aria-current={!page || page === 'g' ? 'page' : undefined}>Gambitos</a>
+    <a href="#/mates" aria-current={page === 'mates' ? 'page' : undefined}>Mates rápidos</a>
     <a href="#/partida" aria-current={page === 'partida' ? 'page' : undefined}>En partida</a>
     <a href="#/bot" aria-current={page === 'bot' ? 'page' : undefined}>Bot</a>
     <a href="#/repaso" aria-current={page === 'repaso' ? 'page' : undefined}>Repaso{#if due}<b>{due}</b>{/if}</a>
@@ -36,6 +38,8 @@
     {#key group.id}<GambitPage {group} />{/key}
   {:else if page === 'partida'}
     {#key route.parts}<Finder />{/key}
+  {:else if page === 'mates'}
+    {#key route.parts[1]}<Mates />{/key}
   {:else if page === 'bot'}
     <Bot />
   {:else if page === 'estadisticas'}

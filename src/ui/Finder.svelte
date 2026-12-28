@@ -1,21 +1,30 @@
 <script lang="ts">
-  import { Chess } from 'chess.js'
+  import { Chess, DEFAULT_POSITION } from 'chess.js'
   import type { MoveInput } from '../app/session.svelte'
   import { advise, type Advice } from '../app/advice'
-  import { findGambits, gambitsPlayed } from '../data/finder'
-  import { findGroup, groups, nameAt, noteOf, shortName, titleOf, type Group, type Side } from '../data/repertoire'
+  import { findGambits, findMates, gambitsPlayed } from '../data/finder'
+  import { findGroup, groups, mateUrl, nameAt, noteOf, shortName, titleOf, type Group, type Side } from '../data/repertoire'
   import type { Match } from '../domain/finder'
   import { outlook } from '../domain/judge'
+  import { buildFen } from '../domain/setup'
   import { analyse } from '../infra/engine'
   import { usage } from '../infra/usage.svelte'
   import Board from './Board.svelte'
+  import Editor from './Editor.svelte'
   import { route } from './router.svelte'
 
   const PAGE = 10
+  const FEW_MATES = 3
 
+  /** Posición puesta a mano que viene en la URL, si es válida. */
+  function startFromUrl(): string {
+    const [board, turn] = (route.parts[3] ?? '').split(' ')
+    const built = buildFen(board, turn === 'b' ? 'b' : 'w')
+    return 'fen' in built ? built.fen : DEFAULT_POSITION
+  }
   /** Recupera la partida de la URL hasta la primera jugada que no sea legal. */
   function fromUrl(): string[] {
-    const game = new Chess()
+    const game = new Chess(start)
     try {
       for (const san of (route.parts[2] ?? '').split('_').filter(Boolean)) game.move(san)
     } catch { /* Enlace editado a mano: se conserva la parte válida. */ }
@@ -23,14 +32,22 @@
   }
 
   let side = $state<Side>(route.parts[1] === 'b' ? 'b' : 'w')
+  let start = $state(startFromUrl())
   let moves = $state(fromUrl())
+  let editing = $state(false)
   let typed = $state('')
   let error = $state('')
   let revision = $state(0)
   let limit = $state(PAGE)
+  let allMates = $state(false)
 
+  const custom = $derived(start !== DEFAULT_POSITION)
+  /** Jugadas desde la posición inicial: en una puesta a mano no hay apertura que nombrar ni gambito que contar. */
+  const played = $derived(custom ? [] : moves)
+  /** 1 si la primera jugada es de las negras. */
+  const late = $derived(start.split(' ')[1] === 'b' ? 1 : 0)
   const position = $derived.by(() => {
-    const game = new Chess()
+    const game = new Chess(start)
     for (const san of moves) game.move(san)
     const last = game.history({ verbose: true }).at(-1)
     const dests = new Map<string, string[]>()
@@ -42,6 +59,7 @@
   })
   const myTurn = $derived(position.turn === side)
   const search = $derived(findGambits(position.fen, side))
+  const mates = $derived(findMates(position.fen, side))
 
   type Row = Match & { group: Group }
   const rows = $derived(search.matches.map((m): Row => ({ ...m, group: findGroup(m.id)! })))
@@ -57,15 +75,15 @@
     return shortName({ name }, r.group).replace('Accepted', 'Aceptado').replace(/Declined|Refused/, 'Rechazado')
   }
   /** Nombre de la posición, aunque se haya llegado por otro orden. */
-  const opening = $derived(nameAt((inside[0] ?? rows[0])?.via ?? moves) ?? nameAt(moves))
+  const opening = $derived(nameAt((inside[0] ?? rows[0])?.via ?? played) ?? nameAt(played))
 
   /** La última jugada ya no figura en la teoría. */
-  const left = $derived(!rows.length && opening === nameAt(moves.slice(0, -1)))
+  const left = $derived(!rows.length && opening === nameAt(played.slice(0, -1)))
 
   /** Último gambito que estuvo en el tablero, aunque el rival ya se haya salido. */
   const origin = $derived.by(() => {
     if (rows.length) return
-    const game = new Chess()
+    const game = new Chess(start)
     const fens = moves.map((san) => (game.move(san), game.fen()))
     for (const fen of fens.reverse()) {
       const hit = findGambits(fen, side).matches.find((m) => m.remaining <= 0)
@@ -80,20 +98,22 @@
     const wanted = (inside.find((r) => r.next.length) ?? now[0])?.next[0]
     let stale = false
     advice = 'pensando'
-    advise(moves, wanted, analyse).then((a) => { if (!stale) advice = a }, () => { if (!stale) advice = 'error' })
+    advise(moves, wanted, analyse, start).then((a) => { if (!stale) advice = a }, () => { if (!stale) advice = 'error' })
     return () => { stale = true }
   })
   const tip = $derived(typeof advice === 'object' ? advice : undefined)
 
   const prompt = $derived(
-    !moves.length ? (side === 'w' ? 'Tu primera jugada' : 'Primera jugada del blanco')
+    !moves.length && !custom ? (side === 'w' ? 'Tu primera jugada' : 'Primera jugada del blanco')
       : myTurn ? 'Tu jugada' : 'Respuesta del rival')
 
   // Lo que ya venía en la URL se contó cuando se jugó.
   // svelte-ignore state_referenced_locally
-  let counted = new Set(gambitsPlayed(moves, side))
+  let counted = new Set(gambitsPlayed(played, side))
   let key = `libre-${Date.now()}`
-  function newGame() {
+  function newGame(from = DEFAULT_POSITION) {
+    start = from
+    editing = false
     counted = new Set()
     key = `libre-${Date.now()}`
     update([])
@@ -101,13 +121,14 @@
 
   function update(next: string[]) {
     moves = next
-    const fresh = gambitsPlayed(next, side).filter((id) => !counted.has(id))
+    const fresh = gambitsPlayed(played, side).filter((id) => !counted.has(id))
     for (const id of fresh) counted.add(id)
     if (fresh.length) usage.game(key, 'libre', fresh)
     error = ''
     limit = PAGE
+    allMates = false
     // La partida vive en la URL: al volver de una ficha sigue aquí.
-    history.replaceState(null, '', `#/partida/${side}/${encodeURIComponent(next.join('_'))}`)
+    history.replaceState(null, '', `#/partida/${side}/${encodeURIComponent(next.join('_'))}${custom ? `/${encodeURIComponent(start.split(' ', 2).join(' '))}` : ''}`)
   }
 
   function play(input: MoveInput | string) {
@@ -152,27 +173,33 @@
 <div class="top">
   <div>
     <h1>¿Qué gambito entra aquí?</h1>
-    <p>Mete las jugadas y mira qué gambito entra y dónde atacar. Para estudiar o jugar contra bots: en partidas en línea contra personas, usar ayuda es trampa.</p>
+    <p>Mete las jugadas, o pon una partida ya empezada, y mira qué jugar, qué gambito entra y dónde atacar. Para estudiar o jugar contra bots: en partidas en línea contra personas, usar ayuda es trampa.</p>
   </div>
-  <div class="sides" role="group" aria-label="Tu color">
-    <button class="btn" aria-pressed={side === 'w'} onclick={() => choose('w')}>Juego con blancas</button>
-    <button class="btn" aria-pressed={side === 'b'} onclick={() => choose('b')}>Juego con negras</button>
+  <div class="sides">
+    {#if !editing}<button class="btn main" onclick={() => (editing = true)}>Poner una partida empezada</button>{/if}
+    <div class="sides" role="group" aria-label="Tu color">
+      <button class="btn" aria-pressed={side === 'w'} onclick={() => choose('w')}>Juego con blancas</button>
+      <button class="btn" aria-pressed={side === 'b'} onclick={() => choose('b')}>Juego con negras</button>
+    </div>
   </div>
 </div>
 
+{#if editing}
+  <Editor fen={position.fen} {side} ondone={(fen) => { side = fen.split(' ')[1] as Side; newGame(fen) }} oncancel={() => (editing = false)} />
+{:else}
 <div class="layout">
   <div class="game">
     <Board fen={position.fen} {side} lastMove={position.last} {revision} movable={position.turn} dests={position.dests}
       check={position.check} arrow={tip && [tip.from, tip.to]} label="Tablero de la partida" onmove={play} />
     <p class="moves">
-      {#each moves as san, i (i)}{#if i % 2 === 0}<b>{i / 2 + 1}.</b>{/if}<span>{san}</span>{:else}Sin jugadas todavía{/each}
+      {#each moves as san, i (i)}{#if (i + late) % 2 === 0 || !i}<b>{Math.floor((i + late) / 2) + 1}{(i + late) % 2 ? '…' : '.'}</b>{/if}<span>{san}</span>{:else}Sin jugadas todavía{/each}
     </p>
-    <p class="opening" role="status">{opening ? `${left ? 'Vienes de' : 'Estás en'}: ${opening}` : 'Aquí saldrá el nombre de la variante.'}</p>
+    <p class="opening" role="status">{opening ? `${left ? 'Vienes de' : 'Estás en'}: ${opening}` : custom ? 'Partida puesta a mano.' : 'Aquí saldrá el nombre de la variante.'}</p>
     <form onsubmit={submit}>
       <input class="field" bind:value={typed} placeholder="Escribe: Nf3" aria-label="Escribe la jugada" autocomplete="off" autocapitalize="off" spellcheck="false" />
       <button class="btn">Añadir</button>
       <button class="btn" type="button" disabled={!moves.length} onclick={() => update(moves.slice(0, -1))}>Deshacer</button>
-      <button class="btn" type="button" disabled={!moves.length} onclick={newGame}>Nueva partida</button>
+      <button class="btn" type="button" disabled={!moves.length && !custom} onclick={() => newGame()}>Nueva partida</button>
     </form>
     {#if error}<p class="error" role="alert">{error}</p>{/if}
   </div>
@@ -186,6 +213,14 @@
         {:else if tip.gambit}<p>Es la jugada del gambito.</p>{/if}
         {#if tip.line.length}<p>Puede seguir: {tip.line.map((san, i) => `${i % 2 ? 'tú' : 'rival'} ${san}`).join(', ')}.</p>{/if}
         <button class="btn main" onclick={() => play(tip.san)}>Jugar {tip.san}</button>
+        {#if tip.others.length}
+          <h3>Otras opciones</h3>
+          <ul>
+            {#each tip.others as o (o.san)}
+              <li><div><p>{o.why} {outlook(o.score)}.</p></div><button class="btn" onclick={() => play(o.san)} aria-label="Jugar {o.san}">{o.san}</button></li>
+            {/each}
+          </ul>
+        {:else}<p>Es la única buena aquí: las demás son claramente peores.</p>{/if}
       {:else if advice === 'pensando'}<h2>Buscando tu mejor jugada…</h2>
       {:else if advice === 'error'}<h2>El motor no cargó</h2><p>Recarga la página para volver a intentarlo.</p>
       {:else if !position.dests.size}<h2>La partida terminó</h2>
@@ -203,6 +238,23 @@
     {/if}
 
     <div aria-live="polite">
+      {#if mates.length}
+        <section>
+          <h2>Mates rápidos a la vista</h2>
+          <ul>
+            {#each allMates ? mates : mates.slice(0, FEW_MATES) as m (m.id)}
+              <li>
+                <div>
+                  <a href={mateUrl(m.id)}>{m.id}</a>
+                  <p>{m.ready ? 'El rival ya falló.' : 'Solo sale si el rival falla.'} Camino: {steps(m.path)}.</p>
+                </div>
+                {#if myTurn}<button class="btn main" onclick={() => play(m.next[0])} aria-label="Jugar {m.next[0]}, {m.id}">{m.next[0]}</button>{/if}
+              </li>
+            {/each}
+          </ul>
+          {#if mates.length > FEW_MATES && !allMates}<button class="btn more" onclick={() => (allMates = true)}>Mostrar más ({mates.length - FEW_MATES})</button>{/if}
+        </section>
+      {/if}
       {#if inside.length}
         <section>
           <h2>Ya estás dentro</h2>
@@ -235,6 +287,7 @@
     </div>
   </div>
 </div>
+{/if}
 
 <style>
   .top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.8rem 2rem; margin-bottom: 1.1rem; }
@@ -255,7 +308,9 @@
   .advice.slip { background: #bfe9d3; }
   .advice h2 { margin: 0; font-size: 1.35rem; }
   .advice .san { font-size: 1.6rem; }
-  .advice .btn { margin-top: 0.3rem; }
+  .advice > .btn { margin-top: 0.3rem; }
+  .advice h3 { margin-top: 0.7rem; font-size: 1.05rem; }
+  .advice ul { width: 100%; }
   h2 { font-size: 1.2rem; margin-bottom: 0.6rem; }
   .chips .btn { gap: 0.45rem; }
   .san { font-family: var(--hand); font-size: 1.2rem; line-height: 1.2; }

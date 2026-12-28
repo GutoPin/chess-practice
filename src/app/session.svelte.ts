@@ -135,12 +135,15 @@ export class Session {
     if (this.mode === 'motor') return void this.moveAgainstEngine(move)
 
     const known = this.node()?.children.has(move.san)
-    if (known || (this.opts.puzzle && trial.isCheckmate())) {
+    const expected = continuations(this.node())[0]?.san
+    // Si toca dar mate vale cualquiera, pero se anota la línea que se practicaba.
+    const line = known || !expected ? undefined : [...this.moves, expected]
+    if (known || (this.mode === 'practicar' && trial.isCheckmate() && (this.opts.puzzle || expected?.endsWith('#')))) {
       this.apply(move.san)
       this.mark(move.to, true)
       if (this.mode === 'ver') return this.describe()
       this.feedback = { tone: 'bien', text: `${move.san} es correcta.` }
-      if (trial.isCheckmate()) return this.finish()
+      if (trial.isCheckmate()) return this.finish(line)
       return this.replyFromBook()
     }
     void this.reject(move)
@@ -304,14 +307,14 @@ export class Session {
     })
   }
 
-  private finish() {
+  private finish(line = this.moves) {
     this.finished = true
     const clean = this.mistakes === 0
     this.feedback = clean
       ? { tone: 'bien', text: this.opts.puzzle || this.opts.judged ? '¡Resuelto!' : '¡Línea completa sin fallos!' }
       : { tone: 'duda', text: `Terminado con ${this.mistakes} ${this.mistakes === 1 ? 'fallo' : 'fallos'}. Repítelo para fijarlo.` }
     if (this.opts.ending) this.feedback.text += ` ${this.opts.ending}`
-    this.opts.onfinish?.(this.moves.join(' '), clean)
+    this.opts.onfinish?.(line.join(' '), clean)
   }
 
   private async reject(move: Move) {

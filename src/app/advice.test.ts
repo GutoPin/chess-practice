@@ -26,3 +26,14 @@ it('prefiere el gambito si es sano y al motor si el rival falla o el gambito cue
   expect(await advise(['e4', 'e5'], 'f4', engine({ [gambit]: 300 }))).toMatchObject({ san: 'Nf3', gambit: false, line: ['Nc6'] })
   expect(await advise(['e4', 'e5'], 'f4', engine({ [start]: 250 }))).toMatchObject({ san: 'Nf3', slip: true })
 })
+
+it('da las otras buenas jugadas desde una posición puesta a mano, sin las que pierden', async () => {
+  const start = '4k3/8/8/8/8/8/4P3/R3K3 w - - 0 1'
+  const engine = async (fen: string) => ({
+    best: 'a1a8', score: 500, line: ['a1a8'],
+    candidates: fen === start ? [{ move: 'a1a8', score: 500 }, { move: 'e2e4', score: 450 }, { move: 'a1a2', score: 100 }] : [],
+  })
+  const advice = await advise([], undefined, engine, start)
+  expect(advice.san).toBe('Ra8+')
+  expect(advice.others.map((o) => o.san)).toEqual(['e4'])
+})

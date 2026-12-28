@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import data from '../data/openings.json'
+import opposition from '../data/opposition.json'
 import puzzles from '../data/puzzles.json'
 import traps from '../data/traps.json'
 import wins from '../data/wins.json'
@@ -91,7 +92,9 @@ describe('datos', () => {
     }
   }, 60_000)
   it('las trampas son legales y las marcadas como mate lo son', () => {
+    expect(new Set(traps.map((t) => t.name)).size).toBe(traps.length)
     for (const trap of traps) {
+      expect(data.groups.some((g) => g.name === trap.group), trap.group).toBe(true)
       const game = new Chess()
       for (const san of trap.moves.split(' ')) expect(game.move(san).san, trap.name).toBe(san)
       expect(game.turn(), trap.name).not.toBe(trap.side)
@@ -115,7 +118,7 @@ describe('datos', () => {
     }
   }, 60_000)
   it('los ejercicios son legales', () => {
-    for (const [id, fen, moves] of puzzles as [string, string, string][]) {
+    for (const [id, fen, moves] of [...puzzles, ...opposition] as [string, string, string][]) {
       const game = new Chess(fen)
       for (const uci of moves.split(' ')) expect(game.move(uci), id).toBeTruthy()
       expect(moves.split(' ').length % 2, id).toBe(0)

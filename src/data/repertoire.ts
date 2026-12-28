@@ -23,6 +23,9 @@ const order = (g: Group) => rank.get(g.name) ?? 1000 - g.lines.length
 
 export const groups = (data.groups as Group[]).toSorted((a, b) => order(a) - order(b))
 export const allTraps = traps as Trap[]
+/** Trampas que acaban en mate, de la más corta a la más larga. */
+export const mates = allTraps.filter((t) => t.moves.endsWith('#')).toSorted((a, b) => a.moves.split(' ').length - b.moves.split(' ').length)
+export const mateUrl = (name: string) => `#/mates/${encodeURIComponent(name)}`
 
 /** Falso si el motor ve perdido a quien juega el gambito. */
 export const worthPlaying = (g: Group) => g.score === null || soundness(g.score) !== 'arriesgado'

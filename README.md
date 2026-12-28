@@ -11,13 +11,14 @@ npm run dev      # http://localhost:5173
 
 - **Ver**: recorre una línea paso a paso o reproducida, con las continuaciones posibles desde cada posición.
 - **Practicar**: juegas de memoria y el rival responde. Con "Todas las variantes" elige al azar. Los fallos quedan tachados en la planilla y Stockfish dice cuánto cuestan; al segundo fallo aparece la flecha.
-- **En partida**: metes las jugadas y ves qué gambitos puedes jugar ya o más adelante, según tu color, y qué jugar aunque el rival se salga de la teoría, con el motivo. Dice en qué variante estás y reconoce transposiciones. Los gambitos que el motor da por perdidos (peor que −1,2) no se proponen. Para estudio: usarlo en partidas en línea contra personas es trampa.
+- **En partida**: metes las jugadas y ves qué gambitos puedes jugar ya o más adelante, según tu color, y qué jugar aunque el rival se salga de la teoría, con el motivo. Dice en qué variante estás y reconoce transposiciones. Da hasta tres buenas jugadas. También puedes poner a mano una partida ya empezada y seguir desde ahí. Los gambitos que el motor da por perdidos (peor que −1,2) no se proponen. Para estudio: usarlo en partidas en línea contra personas es trampa.
+- **Mates rápidos**: los mates típicos de apertura (loco, pastor, Légal, Greco…), para verlos y practicarlos de memoria. «En partida» avisa de los que aún pueden salir y de si el rival ya falló.
 - **Contra el motor**: sigue la partida desde cualquier posición, con el Elo que elijas.
 - **Bot**: partida completa contra un rival de 300 a 2400. Desde 1320 usa el límite de Stockfish; por debajo, `domain/bot.ts` añade ruido a su valoración. El Elo es aproximado.
 - **Estadísticas**: cuántas veces practicas cada gambito frente a cuántas lo juegas (bot, En partida y Mis partidas), con resultados.
 - **Cómo se gana**: celadas clásicas y errores tentadores del rival, con su castigo hasta ganar material o dar mate.
 - **Repaso**: repetición espaciada (1, 3, 7, 16 y 35 días). Un fallo devuelve la línea a hoy.
-- **Ejercicios**: táctica de partidas reales que empezaron con un gambito.
+- **Ejercicios**: táctica de partidas reales que empezaron con un gambito, por tema (dobles, clavadas, enfiladas, descubiertas…) o en secuencias que combinan varios, y finales de peones para practicar la oposición.
 - **Agilidad**: cuatro pruebas contrarreloj (coordenadas, pieza gratis, mate en 1 y táctica en subida) con récord.
 - **Mis partidas**: pega o sube el PGN de tus partidas de cualquier sitio. También se puede probar con el usuario de Chess.com, aunque a veces bloquea la petición. El motor busca tus errores graves, los clasifica y los convierte en ejercicios. El análisis ocurre en tu navegador.
 
@@ -32,7 +33,7 @@ Las dependencias van hacia dentro: `ui → app → domain`.
 | `src/domain` | Reglas puras: árbol de variantes, buscador de gambitos por posición, juicio de jugadas, repetición espaciada |
 | `src/app` | `Session`: una partida de práctica. `Round`: una ronda contrarreloj. `Scan`: el análisis de tus partidas |
 | `src/infra` | Stockfish en un Web Worker y progreso guardado |
-| `src/data` | Repertorio. `notes.json` y `traps.json` se editan a mano; `openings.json`, `wins.json` y `puzzles.json` se generan |
+| `src/data` | Repertorio. `notes.json` y `traps.json` se editan a mano; `openings.json`, `wins.json`, `puzzles.json` y `opposition.json` se generan |
 | `src/ui` | Componentes Svelte |
 | `scripts` | Generadores de datos |
 
@@ -47,7 +48,7 @@ Las dependencias van hacia dentro: `ui → app → domain`.
 | `npm run wins` | Regenera `wins.json` (castigos) tras `npm run data`. Tarda varios minutos con 3 motores de prioridad baja |
 | `npm run puzzles` | Baja 45 s de la base de Lichess y regenera los ejercicios |
 
-Para añadir una trampa, agrégala a `traps.json` con el nombre exacto del grupo y ejecuta `npm run data`, que valida las jugadas.
+Para añadir una trampa, agrégala a `traps.json` con el nombre exacto del grupo y ejecuta `npm test`, que valida las jugadas. Si acaba en mate, sale también en «Mates rápidos».
 
 ## De dónde salen las líneas
 

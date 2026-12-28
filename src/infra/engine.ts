@@ -2,7 +2,7 @@
 import { chooseMove, ENGINE_MIN_ELO, type Candidate } from '../domain/bot'
 
 /** `line`: variante principal, en notación de coordenadas. */
-export interface Analysis { best: string; score: number; line?: string[] }
+export interface Analysis { best: string; score: number; line?: string[]; candidates?: Candidate[] }
 
 const NODES = 120_000
 const BOT_NODES = 40_000
@@ -24,11 +24,17 @@ function search(fen: string, { nodes, elo, multipv = 1 }: Limits): Promise<Analy
     let line: string[] = []
     w.onmessage = ({ data }: MessageEvent<string>) => {
       const m = data.match(/ score (cp|mate) (-?\d+)/)
-      if (m) score = m[1] === 'cp' ? +m[2] : +m[2] > 0 ? 10000 : -10000
-      const pv = data.match(/ pv (.+)/)
-      const rank = data.match(/ multipv (\d+)/)
-      if (m && pv && rank) candidates[+rank[1] - 1] = { move: pv[1].split(' ')[0], score }
-      if (pv) line = pv[1].trim().split(' ')
+      if (m) {
+        const value = m[1] === 'cp' ? +m[2] : +m[2] > 0 ? 10000 : -10000
+        const pv = data.match(/ pv (.+)/)?.[1].trim().split(' ')
+        const rank = +(data.match(/ multipv (\d+)/)?.[1] ?? 1)
+        if (pv) candidates[rank - 1] = { move: pv[0], score: value }
+        // La puntuación y la variante son las de la mejor jugada, no las de la última línea.
+        if (rank === 1) {
+          score = value
+          line = pv ?? line
+        }
+      }
       if (data.startsWith('bestmove')) {
         const best = data.split(' ')[1]
         resolve({ best, score, line: line[0] === best ? line : [best], candidates })
@@ -53,7 +59,7 @@ function enqueue(fen: string, limits: Limits) {
 }
 
 /** Puntuación en centipeones desde el lado que mueve. */
-export const analyse = (fen: string, nodes = NODES): Promise<Analysis> => enqueue(fen, { nodes })
+export const analyse = (fen: string, nodes = NODES, multipv = 1): Promise<Analysis> => enqueue(fen, { nodes, multipv })
 
 /** Jugada de un rival del Elo pedido. */
 export async function botMove(fen: string, elo: number): Promise<string> {

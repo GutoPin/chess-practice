@@ -2,6 +2,39 @@ import { Chess } from 'chess.js'
 
 export type Puzzle = [id: string, fen: string, moves: string, rating: number, themes: string, opening: string]
 
+/** Temas para practicar: `tags` son las etiquetas de Lichess; `opposition` la pone nuestro generador. */
+export const THEMES = [
+  { id: 'doble', name: 'Dobles (forks)', tags: ['fork'], idea: 'Una sola pieza ataca dos cosas a la vez y el rival solo puede salvar una.' },
+  { id: 'clavada', name: 'Clavadas', tags: ['pin'], idea: 'Una pieza no puede moverse, o no debe, porque detrás hay otra más valiosa.' },
+  { id: 'enfilada', name: 'Enfiladas', tags: ['skewer'], idea: 'Atacas una pieza valiosa que, al apartarse, deja a tiro la de detrás.' },
+  { id: 'descubierta', name: 'Descubiertas', tags: ['discoveredAttack', 'discoveredCheck', 'doubleCheck'], idea: 'Mueves una pieza y abres el ataque de la que tenía detrás.' },
+  { id: 'desviación', name: 'Desviar y atraer', tags: ['deflection', 'attraction'], idea: 'Obligas a una pieza a dejar su puesto o a ir a una mala casilla.' },
+  { id: 'pieza atrapada', name: 'Atrapar una pieza', tags: ['trappedPiece'], idea: 'La pieza atacada no tiene ninguna casilla segura.' },
+  { id: 'oposición', name: 'Oposición (finales)', tags: ['opposition'], idea: 'Reyes frente a frente con una casilla en medio: quien tiene que mover debe ceder el paso.' },
+  { id: 'combinada', name: 'Secuencias combinadas', tags: [], idea: 'Tres jugadas o más que juntan varios temas, como un doble que aprovecha una clavada.' },
+]
+
+/** Temas que aparecen en un ejercicio. */
+export const motifsOf = (p: Puzzle): string[] =>
+  THEMES.filter((t) => t.tags.some((tag) => p[4].split(' ').includes(tag))).map((t) => t.id)
+
+export const inTheme = (p: Puzzle, id: string): boolean =>
+  id === 'combinada' ? p[2].split(' ').length >= 6 && motifsOf(p).length >= 2 : motifsOf(p).includes(id)
+
+/** La solución incluye una jugada de rey, sin capturar ni ser forzada, que deja los reyes frente a frente. */
+export function takesOpposition(fen: string, moves: string): boolean {
+  const game = new Chess(fen)
+  return moves.split(' ').some((uci, i) => {
+    const choices = game.moves().length
+    const move = game.move(uci)
+    if (i % 2 === 0 || move.piece !== 'k' || move.captured || choices === 1) return false
+    const [rival] = game.findPiece({ type: 'k', color: game.turn() })
+    const files = Math.abs(move.to.charCodeAt(0) - rival.charCodeAt(0))
+    const ranks = Math.abs(+move.to[1] - +rival[1])
+    return files + ranks === 2 && files !== ranks
+  })
+}
+
 /** Un reto: posición y jugadas válidas. `line` alterna tus jugadas con las del rival. */
 export interface Task { id: string; fen: string; last?: [string, string]; line: string[]; accepted?: string[] }
 export type TaskSource = (score: number, used: Set<string>) => Task | undefined

@@ -19,8 +19,10 @@
     flash?: { square: string; ok: boolean; n: number }
     label: string
     onmove?: (move: MoveInput) => void
+    /** Edición libre: cualquier pieza a cualquier casilla, o fuera para quitarla. Fijo desde que se monta. */
+    onedit?: (board: string) => void
   }
-  const { fen, side, lastMove, revision = 0, movable, dests, check = false, arrow, flash, label, onmove }: Props = $props()
+  const { fen, side, lastMove, revision = 0, movable, dests, check = false, arrow, flash, label, onmove, onedit }: Props = $props()
 
   let host: HTMLDivElement
   let frame: HTMLDivElement
@@ -45,7 +47,10 @@
   onMount(() => {
     api = Chessground(host, {
       animation: { enabled: !reducedMotion(), duration: 220 },
-      movable: { free: false, showDests: true },
+      movable: { free: !!onedit, showDests: true },
+      autoCastle: !onedit,
+      draggable: { deleteOnDropOff: !!onedit },
+      events: { change: () => onedit?.(api!.getFen()) },
       premovable: { enabled: false },
       drawable: { enabled: false },
       highlight: { lastMove: true, check: true },
@@ -62,11 +67,11 @@
       turnColor: fen.split(' ')[1] === 'b' ? 'black' : 'white',
       lastMove: lastMove as Key[] | undefined,
       check,
-      viewOnly: !onmove,
+      viewOnly: !onmove && !onedit,
       movable: {
-        color: movable && color(movable),
+        color: onedit ? 'both' : movable && color(movable),
         dests: (movable ? dests : undefined) as Map<Key, Key[]> | undefined,
-        events: { after: moved },
+        events: { after: onedit ? undefined : moved },
       },
     })
   })
