@@ -36,11 +36,11 @@
   <div class="empty">
     <h1>Nada que repasar por ahora</h1>
     <p>Cada línea que practiques vuelve aquí: a los días si la aciertas, el mismo día si fallas. Llevas {learned} aprendidas.</p>
-    <a class="btn main" href="#/">Elegir un gambito</a>
+    <a class="btn main" href="#/gambitos">Elegir un gambito</a>
   </div>
 {/if}
 
 <style>
-  .line { margin: 0.3rem 0 1.1rem; color: var(--ink-soft); }
+  .line { margin: 0.3rem 0 1.1rem; color: var(--soft); }
   .empty { display: grid; justify-items: start; gap: 1rem; max-width: 36rem; padding: 3rem 0; }
 </style>

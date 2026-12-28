@@ -1,13 +1,16 @@
 import { Chess, type Move } from 'chess.js'
-import { nameAt, type Side } from '../data/repertoire'
+import { isBook, nameAt, type Side } from '../data/repertoire'
+import { GRADES, gradeMove, lifted, type Grade } from '../domain/grade'
 import { formatScore, outlook, verdict, type Verdict } from '../domain/judge'
+import type { Graded } from '../domain/report'
+import type { Trainer } from '../domain/training'
 import { continuations, findNode, type TreeNode } from '../domain/tree'
 import type { Result } from '../domain/usage'
-import { analyse, botMove } from '../infra/engine'
+import { analyse, botMove, type Analysis } from '../infra/engine'
 
 export type Mode = 'ver' | 'practicar' | 'motor'
 export type Tone = 'info' | 'bien' | 'duda' | 'mal'
-export interface Entry { san: string; book: boolean; slips: string[] }
+export interface Entry { san: string; to: string; book: boolean; slips: string[]; grade?: Grade }
 export interface MoveInput { from: string; to: string; promotion?: string }
 
 interface Options {
@@ -28,6 +31,10 @@ interface Options {
   /** Comentario para los momentos clave de la línea. */
   note?: (moves: string[]) => string | undefined
   onfinish?: (moves: string, clean: boolean) => void
+  /** Partida ya analizada: al recorrerla se dice qué tal fue cada jugada. */
+  review?: Graded[]
+  /** Guion del rival en las partidas contra el bot. Donde no llega, piensa el motor. */
+  trainer?: Trainer
 }
 
 const REPLY_MS = 420
@@ -37,6 +44,8 @@ const BOT_MS = 450
 const VERDICTS: Record<Verdict, string> = {
   buena: 'Buena jugada', imprecisa: 'Imprecisa', error: 'Error', grave: 'Error grave',
 }
+
+const TONES: Record<Verdict, Tone> = { buena: 'bien', imprecisa: 'duda', error: 'mal', grave: 'mal' }
 
 const pick = <T>(items: T[]) => items[Math.floor(Math.random() * items.length)]
 
@@ -64,7 +73,10 @@ export class Session {
   private game = new Chess()
   private opts!: Options
   private future: string[] = []
-  private baseline: number | undefined
+  /** Lo que ve el motor antes de que muevas. */
+  private baseline: Promise<Analysis> | undefined
+  /** Cómo quedaste tras tu última jugada, para saber si el rival falló con la suya. */
+  private standing: number | undefined
   /** Invalida temporizadores y análisis pendientes al cambiar de posición. */
   private token = 0
 
@@ -78,6 +90,13 @@ export class Session {
   get name() { return this.opts.puzzle || this.opts.fen ? undefined : nameAt(this.moves) }
   get inCheck() { return this.fen ? new Chess(this.fen).inCheck() : false }
   get options() { return continuations(findNode(this.opts.family ?? this.opts.tree, this.moves)) }
+
+  /** Símbolo que toca enseñar en el tablero: el de tu última jugada, si la pieza sigue ahí. */
+  get badge(): { square: string; grade: Grade } | undefined {
+    const at = this.entries.findLastIndex((e) => e.grade)
+    const { to, grade } = this.entries[at] ?? {}
+    if (to && grade && !this.entries.slice(at + 1).some((e) => e.to === to)) return { square: to, grade }
+  }
 
   /** Lado que puede mover piezas ahora mismo. */
   get movable(): Side | undefined {
@@ -102,7 +121,7 @@ export class Session {
     this.future = []
     this.mistakes = 0
     this.finished = this.thinking = this.playing = false
-    this.flash = this.baseline = this.result = undefined
+    this.flash = this.baseline = this.standing = this.result = undefined
     this.sync()
     this.feedback = {
       tone: 'info',
@@ -142,6 +161,7 @@ export class Session {
       this.apply(move.san)
       this.mark(move.to, true)
       if (this.mode === 'ver') return this.describe()
+      if (this.opts.judged) this.entries.at(-1)!.grade = 'mejor'
       this.feedback = { tone: 'bien', text: `${move.san} es correcta.` }
       if (trial.isCheckmate()) return this.finish(line)
       return this.replyFromBook()
@@ -218,11 +238,11 @@ export class Session {
     this.token++
     this.mode = 'motor'
     this.finished = this.playing = false
-    this.baseline = undefined
+    this.baseline = this.standing = undefined
     this.arrow = undefined
     if (this.checkGameOver()) return
     this.feedback = { tone: 'info', text: 'Sigue la partida: el motor responde y valora tus jugadas.' }
-    if (this.turn === this.side) void this.measure()
+    if (this.turn === this.side) this.measure()
     else void this.replyFromEngine()
   }
 
@@ -243,10 +263,10 @@ export class Session {
       this.entries.pop()
     }
     this.finished = false
-    this.result = undefined
+    this.result = this.standing = undefined
     this.sync()
     this.feedback = { tone: 'info', text: 'Jugada deshecha. Prueba otra idea.' }
-    if (this.turn === this.side) void this.measure()
+    if (this.turn === this.side) this.measure()
     else void this.replyFromEngine()
   }
 
@@ -258,9 +278,10 @@ export class Session {
   }
 
   private push(san: string) {
-    this.game.move(san)
+    const { to } = this.game.move(san)
     const book = this.mode !== 'motor' && !!findNode(this.opts.tree, [...this.moves, san])?.book
-    this.entries.push({ san, book, slips: this.slips })
+    const known = this.opts.review?.[this.entries.length]
+    this.entries.push({ san, to, book, slips: this.slips, grade: known?.san === san ? known.grade : undefined })
     this.slips = []
   }
 
@@ -281,13 +302,20 @@ export class Session {
     this.flash = { square, ok, n: (this.flash?.n ?? 0) + 1 }
   }
 
-  private point(san: string) {
+  /** Señala una jugada con una flecha. */
+  point(san: string) {
     const move = new Chess(this.fen).move(san)
     this.arrow = [move.from, move.to]
   }
 
   private describe() {
     const last = this.entries.at(-1)
+    if (last?.grade) {
+      const { name, what, level } = GRADES[last.grade]
+      const best = level === 'buena' ? undefined : this.opts.review?.[this.entries.length - 1].best
+      this.feedback = { tone: TONES[level], text: `${last.san}: ${name}. ${what}${best ? ` Mejor era ${best}.` : ''}` }
+      return
+    }
     this.feedback = !last
       ? { tone: 'info', text: 'Posición inicial.' }
       : this.opts.note?.(this.moves) ? { tone: 'duda', text: this.opts.note(this.moves)! }
@@ -361,6 +389,7 @@ export class Session {
         this.mistakes--
         this.slips.pop()
         this.apply(move.san)
+        this.entries.at(-1)!.grade = 'excelente'
         this.mark(move.to, true)
         return this.finish()
       }
@@ -386,43 +415,71 @@ export class Session {
     return true
   }
 
-  /** Guarda cuánto vale la posición antes de que muevas, para medir tu jugada. */
-  private async measure() {
-    const token = this.token
-    try {
-      const { score } = await analyse(this.fen)
-      if (token === this.token) this.baseline = score
-    } catch { /* Sin motor no hay valoración; replyFromEngine avisa. */ }
+  /** Mira la posición antes de que muevas, para medir tu jugada. Con la segunda opción se sabe si la mejor era la única. */
+  private measure() {
+    this.baseline = analyse(this.fen, undefined, 2)
+    this.baseline.catch(() => { /* Sin motor no hay valoración; replyFromEngine avisa. */ })
+  }
+
+  /** `after`: cómo quedas tras la jugada. */
+  private grade(move: Move, was: Analysis, after: number, slip = false): Grade {
+    return gradeMove({
+      fen: move.before, played: move.lan, best: was.best, before: was.score, second: was.candidates?.[1]?.score, after,
+      last: this.entries.at(-2)?.to, slip: slip || lifted(this.standing, was.score), book: !this.opts.fen && isBook(this.moves),
+    })
   }
 
   private async moveAgainstEngine(move: Move) {
     this.token++
     const before = this.baseline
+    const plan = this.opts.trainer?.played(this.fen, move.san, move.san.endsWith('#'))
     this.baseline = undefined
     this.apply(move.san)
-    if (!this.checkGameOver()) await this.replyFromEngine({ move, before })
+    if (!this.checkGameOver()) return this.replyFromEngine({ move, before, plan })
+    this.opts.trainer?.judged()
+    const token = this.token
+    const was = await before?.catch(() => undefined)
+    if (was && token === this.token) this.entries.at(-1)!.grade = this.grade(move, was, this.game.isCheckmate() ? 10000 : 0)
   }
 
-  private async replyFromEngine(judge?: { move: Move; before: number | undefined }) {
+  private praise({ san, to }: Move, grade: Grade = 'teoria') {
+    this.mark(to, true)
+    this.entries.at(-1)!.grade = grade
+    this.feedback = { tone: TONES[GRADES[grade].level], text: `${san}: ${GRADES[grade].name}. Es la jugada de tu plan.` }
+  }
+
+  private async replyFromEngine(judge?: { move: Move; before: Promise<Analysis> | undefined; plan?: ReturnType<Trainer['played']> }) {
     const token = this.token
     this.thinking = true
     try {
       if (judge) {
-        const { score } = await analyse(this.fen)
+        const [was, { score }] = await Promise.all([judge.before, analyse(this.fen)])
         if (token !== this.token) return
-        if (judge.before !== undefined) {
-          const kind = verdict(judge.before + score)
-          this.mark(judge.move.to, kind === 'buena' || kind === 'imprecisa')
+        const grade = was && this.grade(judge.move, was, -score, judge.plan === 'fuera')
+        const kind = grade && GRADES[grade].level
+        this.standing = -score
+        this.opts.trainer?.judged(kind)
+        const weak = kind === 'error' || kind === 'grave'
+        // Entregar un peón para entrar es a propósito: aunque al motor no le guste, es tu gambito.
+        if (judge.plan === 'entrar') this.praise(judge.move, kind === 'buena' ? grade : 'teoria')
+        else if (judge.plan === 'dentro' && !weak) this.praise(judge.move, grade)
+        else if (kind) {
+          this.entries.at(-1)!.grade = grade
+          this.mark(judge.move.to, !weak)
           this.feedback = {
-            tone: kind === 'buena' ? 'bien' : kind === 'imprecisa' ? 'duda' : 'mal',
-            text: `${judge.move.san}: ${VERDICTS[kind].toLowerCase()} (${formatScore(-score)}: ${outlook(-score).toLowerCase()}).`,
+            tone: TONES[kind],
+            text: `${judge.move.san}: ${GRADES[grade].name} (${formatScore(-score)}: ${outlook(-score).toLowerCase()}).`,
           }
         } else this.feedback = { tone: 'info', text: `${judge.move.san}: ${formatScore(-score)}: ${outlook(-score).toLowerCase()}.` }
+        // Hay teoría con nombre que el motor no aprueba: se avisa en vez de aplaudirla.
+        if (judge.plan === 'dentro' && weak) this.feedback.text += ' Sale en la teoría de tu gambito, pero aquí hay algo mejor.'
+        if (judge.plan === 'fuera' && kind !== 'buena') this.feedback = { tone: 'mal', text: `${this.feedback.text} Se te escapó una de tus jugadas: pulsa Deshacer y búscala.` }
       }
-      const [best] = await Promise.all([botMove(this.fen, this.elo), new Promise((done) => setTimeout(done, BOT_MS))])
+      const reply = this.opts.trainer?.reply(this.fen) ?? botMove(this.fen, this.elo)
+      const [best] = await Promise.all([reply, new Promise((done) => setTimeout(done, BOT_MS))])
       if (token !== this.token) return
       this.apply(new Chess(this.fen).move(best).san)
-      if (!this.checkGameOver()) void this.measure()
+      if (!this.checkGameOver()) this.measure()
     } catch {
       if (token === this.token) this.feedback = { tone: 'mal', text: 'El motor no cargó. Recarga la página para volver a intentarlo.' }
     } finally {

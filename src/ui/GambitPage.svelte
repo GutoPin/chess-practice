@@ -1,12 +1,13 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
   import { Session, type Mode } from '../app/session.svelte'
-  import { nameAt, noteOf, offerOf, shortName, titleOf, trapsOf, type Group, type Side, type Trap } from '../data/repertoire'
+  import { nameAt, noteOf, offerOf, shortName, systems, titleOf, trapsOf, type Group, type Side, type Trap } from '../data/repertoire'
   import { formatScore, outlook } from '../domain/judge'
   import { buildTree } from '../domain/tree'
   import { progress } from '../infra/progress.svelte'
   import { usage } from '../infra/usage.svelte'
   import type { Mark } from './marks'
+  import PickButton from './PickButton.svelte'
   import { route } from './router.svelte'
   import Table from './Table.svelte'
 
@@ -15,14 +16,15 @@
   // La página se vuelve a montar al cambiar de grupo, así que estos valores son fijos.
   // svelte-ignore state_referenced_locally
   const g = group
-  const note = noteOf(g)
+  const note = systems.find((s) => s.id === g.id) ?? noteOf(g)
   const traps = trapsOf(g)
   const family = buildTree(g.lines)
   /** null: todo el gambito; el rival rota las variantes. */
   type Choice = { kind: 'line' | 'trap'; at: number } | null
-  let choice = $state<Choice>(route.parts[2] === 'trampas' && traps.length ? { kind: 'trap', at: 0 } : null)
+  const [, , open, nth] = route.parts
+  let choice = $state<Choice>(open === 'trampas' && traps.length ? { kind: 'trap', at: 0 } : open === 'practicar' && g.lines[+nth] ? { kind: 'line', at: +nth } : null)
   let side = $state<Side>(g.side)
-  let tab = $state<'line' | 'trap'>(route.parts[2] === 'trampas' && traps.length ? 'trap' : 'line')
+  let tab = $state<'line' | 'trap'>(open === 'trampas' && traps.length ? 'trap' : 'line')
 
   const picked = $derived(!choice ? undefined : choice.kind === 'trap' ? traps[choice.at] : g.lines[choice.at])
   const pickedName = $derived(!picked ? 'Todas las variantes' : choice!.kind === 'trap' ? picked.name : shortName(g.lines[choice!.at], g))
@@ -39,7 +41,7 @@
 
   const COLORS = { w: 'blancas', b: 'negras' }
   function marksOf(moves: string[], trap?: Trap): Mark[] {
-    const offer = offerOf(g, moves.join(' '))
+    const offer = g.gambit ? offerOf(g, moves.join(' ')) : undefined
     const marks: Mark[] = offer ? [{ ply: offer, kind: 'empieza', tag: 'empieza', title: 'Empieza el gambito' }] : []
     if (!trap) return [...marks, { ply: moves.length, kind: 'fin', tag: 'fin', title: 'Fin de la línea' }]
     const mate = trap.moves.endsWith('#')
@@ -52,7 +54,7 @@
   function keyMoment(moves: string[]): string | undefined {
     const san = moves.at(-1)
     if (activeTrap && moves.length === activeTrap.slip + 1) return `Aquí está el fallo: ${san}. Ahora viene el castigo.`
-    if (offerOf(g, moves.join(' ')) === moves.length) return `Aquí empieza el gambito, con ${san}.`
+    if (g.gambit && offerOf(g, moves.join(' ')) === moves.length) return `Aquí empieza el gambito, con ${san}.`
   }
 
   function options(mode: Mode) {
@@ -68,7 +70,7 @@
     }
   }
 
-  const session = new Session(options('ver'))
+  const session = new Session(options(open === 'practicar' ? 'practicar' : 'ver'))
   onDestroy(() => session.dispose())
   /** Al ver un castigo se empieza en el fallo; hacia atrás queda cómo se llegó. */
   const showSlip = () => { if (activeTrap && session.mode === 'ver') session.goTo(activeTrap.slip + 1) }
@@ -105,14 +107,14 @@
 
 <div class="top">
   <div>
-    <a class="back" href="#/">Todos los gambitos</a>
     <h1>{titleOf(g)}</h1>
     <p>{session.name ?? pickedName}</p>
   </div>
-  <div class="modes" role="group" aria-label="Modo">
+  {#if g.gambit}<div class="strip"><PickButton id={g.id} title={titleOf(g)} /><a class="btn" href="#/bot/{g.id}">Contra el bot</a></div>{/if}
+  <div class="strip" role="group" aria-label="Modo">
     <button class="btn" aria-pressed={session.mode === 'ver'} onclick={() => setMode('ver')}>Ver</button>
     <button class="btn" aria-pressed={session.mode === 'practicar'} onclick={() => setMode('practicar')}>Practicar</button>
-    <button class="btn" aria-pressed={session.mode === 'motor'} onclick={() => session.playOn()}>Contra el motor</button>
+    <button class="btn" aria-pressed={session.mode === 'motor'} onclick={() => session.playOn()}>Seguir con el motor</button>
     <button class="btn" onclick={flip}>Jugar con {side === 'w' ? 'negras' : 'blancas'}</button>
   </div>
 </div>
@@ -162,10 +164,12 @@
     <section><h2>La idea</h2><p>{note.idea}</p></section>
     <section><h2>El plan</h2><p>{note.plan}</p></section>
   {/if}
-  <section>
-    <h2>Cuándo se gana</h2>
-    <p>Un gambito no gana solo: das un peón a cambio de desarrollo y ataque. {winnable ? 'Si el rival falla, llega la ganancia: está en «Cómo se gana».' : 'No encontré un error típico del rival con castigo claro; practica el plan contra el motor.'}</p>
-  </section>
+  {#if g.gambit}
+    <section>
+      <h2>Cuándo se gana</h2>
+      <p>Un gambito no gana solo: das un peón a cambio de desarrollo y ataque. {winnable ? 'Si el rival falla, llega la ganancia: está en «Cómo se gana».' : 'No encontré un error típico del rival con castigo claro; practica el plan contra el motor.'}</p>
+    </section>
+  {/if}
   {#if g.score !== null}
     <section>
       <h2>Qué dice el motor</h2>
@@ -189,30 +193,29 @@
 </div>
 
 <style>
-  .top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.8rem 2rem; margin-bottom: 1.1rem; }
-  .back { font-size: 0.95rem; }
-  h1 { font-size: clamp(1.7rem, 3vw, 2.4rem); }
-  .top p { color: var(--ink-soft); }
-  .modes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.7rem 2rem; margin-bottom: 1.1rem; }
+  .top > * { min-width: 0; max-width: 100%; }
+  .top p { color: var(--soft); }
   .layout { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+  .layout :global(.board) { max-width: max(20rem, calc(100dvh - 17rem)); }
   aside { max-height: calc(100dvh - 9rem); overflow-y: auto; scrollbar-width: thin; }
   ul { list-style: none; margin: 0; padding: 0; }
-  aside li button { display: grid; width: 100%; padding: 0.5rem 0.7rem; border: 0; border-bottom: 1px solid var(--rule); background: none; text-align: left; line-height: 1.3; cursor: pointer; }
-  aside li button:hover { background: var(--paper); }
-  aside li button[aria-current='true'] { background: var(--ink); color: var(--paper); border-radius: 0.4rem; }
+  aside li button { display: grid; width: 100%; padding: 0.5rem 0.7rem; border: 0; border-radius: 0.4rem; background: none; text-align: left; line-height: 1.3; cursor: pointer; }
+  aside li button:hover { background: var(--panel); }
+  aside li button[aria-current='true'] { background: var(--selected); }
   aside li button:focus-visible { outline-offset: -3px; }
-  small { font-size: 0.85rem; opacity: 0.8; }
-  .tabs { display: grid; grid-template-columns: 1fr 1fr; position: sticky; top: 0; background: var(--desk); }
-  .tabs button { min-height: 2.75rem; border: 0; border-bottom: 2px solid var(--rule); background: none; font-weight: 600; cursor: pointer; }
-  .tabs button[aria-pressed='true'] { border-color: var(--ink); }
+  small { font-size: 0.85rem; color: var(--soft); }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; position: sticky; top: 0; background: var(--bg); }
+  .tabs button { min-height: 2.75rem; border: 0; border-bottom: 3px solid var(--line); background: none; font-weight: 600; cursor: pointer; }
+  .tabs button[aria-pressed='true'] { border-color: var(--red); }
   .below { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 1.5rem 2.5rem; margin-top: 2rem; }
   .below h2 { font-size: 1.2rem; margin-bottom: 0.3rem; }
   .below p { max-width: 60ch; }
   .next { grid-column: 1 / -1; }
   .next ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
   .next .btn { gap: 0.6rem; font-weight: 500; text-align: left; }
-  .san { font-family: var(--hand); font-size: 1.2rem; line-height: 1.2; }
-  @media (max-width: 1080px) {
+  .san { font-size: 1.1rem; font-weight: 700; }
+  @media (max-width: 1240px) {
     .layout { grid-template-columns: minmax(0, 1fr); }
     aside { order: 1; max-height: 24rem; }
   }

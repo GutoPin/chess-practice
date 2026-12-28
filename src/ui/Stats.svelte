@@ -28,7 +28,7 @@
   <div class="empty">
     <p>Todavía no hay nada que contar. Practica un gambito completo, juégalo contra el bot o pega tus partidas, y aquí verás la comparación.</p>
     <a class="btn main" href="#/bot">Jugar contra el bot</a>
-    <a class="btn" href="#/">Practicar un gambito</a>
+    <a class="btn" href="#/gambitos">Practicar un gambito</a>
   </div>
 {:else}
   <p class="intro">Has practicado gambitos {times(practice)} y los has jugado {times(used)}.</p>
@@ -73,7 +73,7 @@
         {/each}
       </tbody>
     </table>
-    <p class="note">G ganadas, T tablas, P perdidas. Solo tienen resultado las partidas con el bot y las de «Mis partidas».</p>
+    <p class="note">G ganadas, T tablas, P perdidas. Solo tienen resultado las partidas libres con el bot y las de «Mis partidas».</p>
     {#if rows.length > limit}<button class="btn" onclick={() => (limit += PAGE)}>Mostrar más ({rows.length - limit})</button>{/if}
   </section>
 {/if}
@@ -86,33 +86,32 @@
 {/if}
 
 <style>
-  h1 { font-size: clamp(1.7rem, 3vw, 2.4rem); }
   h2 { font-size: 1.3rem; margin-bottom: 0.3rem; }
   .intro { margin: 0.4rem 0 1.6rem; font-size: 1.2rem; }
   .empty { display: flex; flex-wrap: wrap; gap: 1rem; max-width: 38rem; padding: 1rem 0; }
   section { margin-bottom: 2.2rem; }
   .lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 0 2.5rem; }
   ul { list-style: none; margin: 0.6rem 0 0; padding: 0; }
-  li { padding: 0.4rem 0; border-bottom: 1px solid var(--rule); }
-  small, .note { font-size: 0.9rem; color: var(--ink-soft); }
+  li { padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
+  small, .note { font-size: 0.9rem; color: var(--soft); }
   .note { margin: 0.7rem 0; }
   table { width: 100%; border-collapse: collapse; margin-top: 0.6rem; }
-  thead th { padding: 0.5rem 1rem 0.5rem 0; border-bottom: 2px solid var(--ink); text-align: left; }
+  thead th { padding: 0.5rem 1rem 0.5rem 0; border-bottom: 1px solid var(--soft); text-align: left; }
   thead i { display: inline-block; width: 0.75rem; height: 0.75rem; margin-right: 0.4rem; border-radius: 0.2rem; }
   tbody th { width: 24%; font-weight: 600; text-align: left; }
-  tbody th, td { padding: 0.65rem 1rem 0.65rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  tbody th, td { padding: 0.65rem 1rem 0.65rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
   td { width: 29%; font-variant-numeric: tabular-nums; }
   td:last-child { width: 18%; }
   .bar { display: flex; align-items: center; gap: 0.5rem; padding-right: 2.5rem; }
   .bar span { height: 0.8rem; border-radius: 0 4px 4px 0; }
   .bar b { margin-right: -2.5rem; }
-  .practice { background: #5566b8; }
-  .game { background: #b06a00; }
+  .practice { background: #ff8a76; }
+  .game { background: #f4bd45; }
   .bots li { display: flex; gap: 1rem; font-variant-numeric: tabular-nums; }
   @media (max-width: 700px) {
     thead { display: none; }
-    tr { display: block; padding: 0.7rem 0; border-bottom: 1px solid var(--rule); }
+    tr { display: block; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
     tbody th, td, td:last-child { display: block; width: auto; padding: 0.2rem 0; border: 0; }
-    td::before { content: attr(data-label); margin-right: 0.6rem; font-size: 0.85rem; color: var(--ink-soft); }
+    td::before { content: attr(data-label); margin-right: 0.6rem; font-size: 0.85rem; color: var(--soft); }
   }
 </style>

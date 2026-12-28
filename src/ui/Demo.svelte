@@ -1,21 +1,22 @@
 <script lang="ts">
-  // Portada viva: reproduce las trampas del repertorio, una tras otra.
+  // Tablero vivo: enseña tus jugadas una tras otra, de la entrada al remate.
   import { Chess } from 'chess.js'
-  import { allTraps, findGroup, groups, mateUrl, worthPlaying } from '../data/repertoire'
+  import type { Card } from '../data/plays'
   import Board from './Board.svelte'
   import { reducedMotion } from './motion'
 
-  const shown = allTraps.filter((t) => worthPlaying(groups.find((g) => g.name === t.group)!))
+  const { cards }: { cards: Card[] } = $props()
   const STEP_MS = 850
   const HOLD_STEPS = 4
 
   let index = $state(0)
-  let ply = $state(0)
   let running = $state(!reducedMotion())
+  // Sin movimiento se enseña el final de la jugada, no el tablero de salida.
+  let ply = $state(reducedMotion() ? Infinity : 0)
 
-  const trap = $derived(shown[index])
-  const moves = $derived(trap.moves.split(' '))
-  const group = $derived(findGroup(groups.find((g) => g.name === trap.group)!.id)!)
+  const card = $derived(cards[index % cards.length])
+  // Mejor una línea en la que el rival falla: se ve qué se gana.
+  const moves = $derived((card.lines.find((l) => l.slip !== undefined) ?? card.lines[0]).moves.split(' '))
   const position = $derived.by(() => {
     const game = new Chess()
     let last: [string, string] | undefined
@@ -32,35 +33,26 @@
       if (document.hidden) return
       if (++ply > moves.length + HOLD_STEPS) {
         ply = 0
-        index = (index + 1) % shown.length
+        index = (index + 1) % cards.length
       }
     }, STEP_MS)
     return () => clearInterval(timer)
   })
 </script>
 
-<section>
-  <div class="copy">
-    <h1>Entrega el peón. Aprende qué viene después.</h1>
-    <p>Mira cada gambito, juégalo de memoria y rota sus variantes. Si fallas, el motor te explica cuánto cuesta.</p>
-    <div class="now">
-      <span><strong>{trap.name}</strong><span class="move">{moves[Math.min(ply, moves.length) - 1] ?? '…'}</span></span>
-      <span class="actions">
-        <a class="btn main" href={trap.moves.endsWith('#') ? mateUrl(trap.name) : `#/g/${group.id}/trampas`}>Practicar trampa</a>
-        <button class="btn" onclick={() => (running = !running)}>{running ? 'Pausar' : 'Reproducir'}</button>
-      </span>
-    </div>
-  </div>
-  <div class="board"><Board fen={position.fen} side={trap.side} lastMove={position.last} check={position.check} label="Demostración: {trap.name}" /></div>
-</section>
+<figure>
+  <Board fen={position.fen} side={card.side} lastMove={position.last} check={position.check} label="Demostración: {card.title}" />
+  <figcaption>
+    <a href={card.url}>{card.title}</a>
+    <span>{moves[Math.min(ply, moves.length) - 1] ?? ''}</span>
+    <button onclick={() => { if (ply > moves.length) ply = 0; running = !running }}>{running ? 'Pausar' : 'Reproducir'}</button>
+  </figcaption>
+</figure>
 
 <style>
-  section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 25rem); gap: 2rem clamp(1.5rem, 5vw, 5rem); align-items: center; padding: 0.75rem 0 2rem; }
-  h1 { font-size: clamp(2.3rem, 5.2vw, 4.4rem); font-weight: 700; letter-spacing: -0.045em; line-height: 1; }
-  .copy > p { max-width: 46ch; margin: 1.1rem 0 1.8rem; font-size: 1.15rem; }
-  .now { display: grid; gap: 0.8rem; padding-top: 0.9rem; border-top: 2px solid var(--ink); }
-  .now > span:first-child { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.1rem; min-height: 2.6rem; }
-  .move { font-family: var(--hand); font-size: 1.7rem; line-height: 1.4; }
-  .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  @media (max-width: 760px) { section { grid-template-columns: minmax(0, 1fr); } .board { max-width: 25rem; } }
+  figure { margin: 0; }
+  figcaption { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; }
+  a { font-weight: 600; }
+  span { flex: 1; font-weight: 500; font-variant-numeric: tabular-nums; }
+  button { min-height: 2.75rem; padding: 0 0.25rem; border: 0; background: none; font-size: 0.95rem; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 </style>

@@ -5,6 +5,7 @@
   import { groups, titleOf, type Side } from '../data/repertoire'
   import { inTheme, motifsOf, THEMES, type Puzzle } from '../domain/drill'
   import { buildTree } from '../domain/tree'
+  import { route } from './router.svelte'
   import Table from './Table.svelte'
 
   const LEVELS = { facil: [0, 1200], medio: [1200, 1800], dificil: [1800, 4000] }
@@ -16,7 +17,7 @@
   let failed = $state(false)
   let level = $state<keyof typeof LEVELS>('facil')
   let opening = $state('')
-  let theme = $state('')
+  let theme = $state(THEMES.find((t) => t.id === route.parts[1])?.id ?? '')
   let current = $state.raw<Puzzle>()
   let session = $state.raw<Session>()
   let streak = $state(0)
@@ -100,5 +101,5 @@
   .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; min-width: 0; }
   .filters select { max-width: 100%; }
   .idea { max-width: 70ch; margin-bottom: 1.1rem; font-weight: 500; }
-  .source { margin-top: 1rem; color: var(--ink-soft); }
+  .source { margin-top: 1rem; color: var(--soft); }
 </style>

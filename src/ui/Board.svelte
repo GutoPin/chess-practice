@@ -5,6 +5,8 @@
   import { onMount } from 'svelte'
   import type { MoveInput } from '../app/session.svelte'
   import type { Side } from '../data/repertoire'
+  import type { Grade } from '../domain/grade'
+  import GradeBadge from './GradeBadge.svelte'
   import { reducedMotion } from './motion'
 
   interface Props {
@@ -17,12 +19,14 @@
     check?: boolean
     arrow?: [string, string]
     flash?: { square: string; ok: boolean; n: number }
+    /** Símbolo de una jugada, en la esquina de su casilla. */
+    badge?: { square: string; grade: Grade }
     label: string
     onmove?: (move: MoveInput) => void
     /** Edición libre: cualquier pieza a cualquier casilla, o fuera para quitarla. Fijo desde que se monta. */
     onedit?: (board: string) => void
   }
-  const { fen, side, lastMove, revision = 0, movable, dests, check = false, arrow, flash, label, onmove, onedit }: Props = $props()
+  const { fen, side, lastMove, revision = 0, movable, dests, check = false, arrow, flash, badge, label, onmove, onedit }: Props = $props()
 
   let host: HTMLDivElement
   let frame: HTMLDivElement
@@ -77,7 +81,7 @@
   })
 
   $effect(() => {
-    api?.setAutoShapes(arrow ? [{ orig: arrow[0] as Key, dest: arrow[1] as Key, brush: 'blue' }] : [])
+    api?.setAutoShapes(arrow ? [{ orig: arrow[0] as Key, dest: arrow[1] as Key, brush: 'green' }] : [])
   })
 
   $effect(() => {
@@ -88,11 +92,12 @@
     )
   })
 
-  function position(square: string) {
-    const x = square.charCodeAt(0) - 97
-    const y = 8 - +square[1]
-    return `left:${(side === 'w' ? x : 7 - x) * 12.5}%;top:${(side === 'w' ? y : 7 - y) * 12.5}%`
+  /** Columna y fila en pantalla, desde arriba a la izquierda. */
+  function cell(square: string) {
+    const [x, y] = [square.charCodeAt(0) - 97, 8 - +square[1]]
+    return side === 'w' ? [x, y] : [7 - x, 7 - y]
   }
+  const position = (square: string) => `left:${cell(square)[0] * 12.5}%;top:${cell(square)[1] * 12.5}%`
 </script>
 
 <div class="frame" bind:this={frame} role="group" aria-label={label}>
@@ -100,6 +105,12 @@
   {#if flash}
     {#key flash.n}
       <span class={['flash', { bad: !flash.ok }]} style={position(flash.square)}></span>
+    {/key}
+  {/if}
+  {#if badge}
+    {#key badge.square + badge.grade + fen}
+      <!-- En el borde del tablero el símbolo se mete hacia dentro para no salirse. El comentario ya lo dice en palabras. -->
+      <span class={['badge', { right: cell(badge.square)[0] === 7, top: !cell(badge.square)[1] }]} style={position(badge.square)}><GradeBadge grade={badge.grade} decorative /></span>
     {/key}
   {/if}
   {#if promoting}
@@ -122,6 +133,14 @@
     animation: ring 520ms var(--ease) both;
   }
   .flash.bad { border-color: var(--bad); }
+  .badge { position: absolute; width: 12.5%; height: 12.5%; pointer-events: none; z-index: 6; }
+  .badge :global(svg) {
+    position: absolute; top: -18%; right: -18%; width: 46%; height: 46%;
+    box-shadow: 0 0 0 1.5px #fff, 0 2px 5px rgb(0 0 0 / 0.45); animation: pop 240ms var(--ease) both;
+  }
+  .badge.right :global(svg) { right: 3%; }
+  .badge.top :global(svg) { top: 3%; }
+  @keyframes pop { from { transform: scale(0.3); opacity: 0; } }
   @keyframes ring {
     from { transform: scale(0.4); opacity: 1; }
     to { transform: scale(1.7); opacity: 0; }
@@ -129,9 +148,9 @@
   .promotion {
     position: absolute; inset: 37.5% 12.5% auto; height: 25%; z-index: 10;
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; padding: 0.5rem;
-    background: var(--ink); border-radius: 0.6rem;
+    background: var(--rail); border-radius: var(--radius); box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
   }
-  .promotion button { position: relative; border: 0; border-radius: 0.4rem; background: var(--desk); cursor: pointer; }
-  .promotion button:hover { background: var(--yellow); }
+  .promotion button { position: relative; border: 0; border-radius: 0.4rem; background: var(--sq-light); cursor: pointer; }
+  .promotion button:hover { background: var(--gold); }
   .promotion piece { width: 100%; height: 100%; inset: 0; background-size: contain; background-position: center; background-repeat: no-repeat; pointer-events: none; }
 </style>

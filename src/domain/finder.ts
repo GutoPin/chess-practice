@@ -20,28 +20,16 @@ export interface Match {
 export interface Search { matches: Match[]; moves: { san: string; count: number }[] }
 
 /** Posición sin contadores: iguala partidas que llegan por distinto orden. */
-const keyOf = (fen: string) => fen.split(' ').slice(0, 4).join(' ')
+export const keyOf = (fen: string) => fen.split(' ').slice(0, 4).join(' ')
 
-interface Hit { gambit: Gambit; moves: string[]; ply: number; remaining: number }
+/** Línea que pasa por una posición; `ply`: medias jugadas ya hechas. */
+export interface Hit<T> { line: T; moves: string[]; ply: number }
 
-const pathOf = (h: Hit) => h.moves.slice(h.ply, h.ply + Math.max(0, h.remaining))
-
-/** Si se puede jugar ya, esa; si no, el camino que comparten más variantes, no el más corto. */
-function pickHit(hits: Hit[]): Hit {
-  const closest = hits.reduce((a, b) => (b.remaining < a.remaining ? b : a))
-  if (closest.remaining <= 1) return closest
-  const votes = new Map<string, number>()
-  for (const h of hits) votes.set(pathOf(h).join(' '), (votes.get(pathOf(h).join(' ')) ?? 0) + 1)
-  const score = (h: Hit) => votes.get(pathOf(h).join(' '))! - h.remaining / 1000
-  return hits.reduce((a, b) => (score(b) > score(a) ? b : a))
-}
-
-/** Indexa los gambitos por posición y devuelve la función de búsqueda. */
-export function buildFinder(gambits: Gambit[]) {
-  const index = new Map<string, Hit[]>()
+/** Indexa líneas por posición: las encuentra aunque la partida llegue por otro orden. */
+export function indexLines<T extends { moves: string }>(lines: T[]): (fen: string) => Hit<T>[] {
+  const index = new Map<string, Hit<T>[]>()
   const fens = new Map<string, string>([['', new Chess().fen()]])
-
-  for (const gambit of gambits) for (const line of gambit.lines) {
+  for (const line of lines) {
     const moves = line.moves.split(' ')
     let path = ''
     for (let ply = 0; ply <= moves.length; ply++) {
@@ -56,18 +44,37 @@ export function buildFinder(gambits: Gambit[]) {
         }
       }
       const key = keyOf(fens.get(path)!)
-      const hit = { gambit, moves, ply, remaining: line.offered - ply }
       const hits = index.get(key)
-      if (hits) hits.push(hit)
-      else index.set(key, [hit])
+      if (hits) hits.push({ line, moves, ply })
+      else index.set(key, [{ line, moves, ply }])
     }
   }
+  return (fen) => index.get(keyOf(fen)) ?? []
+}
+
+interface Offer { gambit: Gambit; moves: string[]; ply: number; remaining: number }
+
+const pathOf = (h: Offer) => h.moves.slice(h.ply, h.ply + Math.max(0, h.remaining))
+
+/** Si se puede jugar ya, esa; si no, el camino que comparten más variantes, no el más corto. */
+function pickHit(hits: Offer[]): Offer {
+  const closest = hits.reduce((a, b) => (b.remaining < a.remaining ? b : a))
+  if (closest.remaining <= 1) return closest
+  const votes = new Map<string, number>()
+  for (const h of hits) votes.set(pathOf(h).join(' '), (votes.get(pathOf(h).join(' ')) ?? 0) + 1)
+  const score = (h: Offer) => votes.get(pathOf(h).join(' '))! - h.remaining / 1000
+  return hits.reduce((a, b) => (score(b) > score(a) ? b : a))
+}
+
+/** Indexa los gambitos por posición y devuelve la función de búsqueda. */
+export function buildFinder(gambits: Gambit[]) {
+  const at = indexLines(gambits.flatMap((gambit) => gambit.lines.map(({ moves, offered }) => ({ gambit, moves, offered }))))
 
   return (fen: string, side: Side, accept: (id: string) => boolean = () => true): Search => {
-    const byGambit = new Map<string, Hit[]>()
-    for (const hit of index.get(keyOf(fen)) ?? []) {
-      if (hit.gambit.side !== side || !accept(hit.gambit.id)) continue
-      byGambit.set(hit.gambit.id, [...(byGambit.get(hit.gambit.id) ?? []), hit])
+    const byGambit = new Map<string, Offer[]>()
+    for (const { line: { gambit, offered }, moves, ply } of at(fen)) {
+      if (gambit.side !== side || !accept(gambit.id)) continue
+      byGambit.set(gambit.id, [...(byGambit.get(gambit.id) ?? []), { gambit, moves, ply, remaining: offered - ply }])
     }
 
     const counts = new Map<string, Set<string>>()

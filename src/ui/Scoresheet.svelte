@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Entry, Session } from '../app/session.svelte'
 
+  import GradeBadge from './GradeBadge.svelte'
   import type { Mark } from './marks'
 
   const { session, marks = [] }: { session: Session; marks?: Mark[] } = $props()
@@ -43,6 +44,7 @@
                   {:else}
                     <span class={['san', { engine: !cell.entry.book && session.mode !== 'motor' }]}>{cell.entry.san}</span>
                   {/if}
+                  {#if cell.entry.grade}<GradeBadge grade={cell.entry.grade} />{/if}
                   {#each marks.filter((m) => m.ply === cell.ply) as m (m.kind)}<small class="tag {m.kind}">{m.tag}</small>{/each}
                 {/if}
               {/if}
@@ -55,23 +57,24 @@
 </div>
 
 <style>
-  .sheet { position: relative; overflow-y: auto; background: var(--paper); scrollbar-width: thin; }
+  .sheet { position: relative; overflow-y: auto; scrollbar-width: thin; }
   table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  thead th { position: sticky; top: 0; z-index: 1; background: var(--paper); font-size: 0.85rem; font-weight: 600; text-align: left; padding: 0.35rem 0.6rem; box-shadow: 0 2px var(--ink); }
+  thead th { position: sticky; top: 0; z-index: 1; background: var(--raised); font-size: 0.85rem; font-weight: 600; text-align: left; padding: 0.35rem 0.6rem; }
   thead th:first-child { width: 3rem; }
-  tbody th { font-weight: 500; font-size: 0.85rem; color: var(--ink-soft); text-align: left; padding-left: 0.6rem; }
-  tbody tr { height: 2.1rem; border-bottom: 1px solid var(--rule); }
-  td { border-left: 1px solid var(--rule); padding: 0 0.35rem; font-family: var(--hand); font-size: 1.18rem; line-height: 1.4; }
+  tbody th { font-weight: 500; font-size: 0.85rem; color: var(--soft); text-align: left; padding-left: 0.6rem; }
+  tbody tr { height: 2.1rem; }
+  tbody tr:nth-child(even) { background: rgb(0 0 0 / 0.14); }
+  td { padding: 0 0.35rem; font-weight: 500; line-height: 1.4; }
   .san { display: inline-block; padding: 0 0.3rem; border: 0; border-radius: 0.3rem; background: none; animation: write 260ms var(--ease); }
   button.san { cursor: pointer; }
-  button.san:hover { background: var(--pink); }
-  .san.now { background: var(--yellow); }
-  .tag { margin-left: 0.2rem; padding: 0.1rem 0.35rem; border-radius: 0.3rem; font: 600 0.75rem/1.2 'Familjen Grotesk Variable', sans-serif; vertical-align: 0.15em; }
-  .tag.empieza { background: var(--ink); color: var(--paper); }
-  .tag.falla { background: var(--pink); }
-  .tag.gana { background: var(--good); color: var(--paper); }
-  .tag.fin { background: var(--desk); }
-  .engine { color: var(--ink-soft); }
+  button.san:hover { background: var(--raised); }
+  .san.now { background: var(--gold); color: var(--on-gold); }
+  .tag { margin-left: 0.2rem; padding: 0.1rem 0.35rem; border-radius: 0.3rem; font-size: 0.75rem; font-weight: 600; line-height: 1.2; vertical-align: 0.15em; }
+  .tag.empieza { background: var(--text); color: var(--rail); }
+  .tag.falla { background: var(--bad); color: var(--on-gold); }
+  .tag.gana { background: var(--good); color: var(--rail); }
+  .tag.fin { background: var(--raised); }
+  .engine { color: var(--soft); }
   s { margin-right: 0.35rem; color: var(--bad); text-decoration-thickness: 2px; animation: write 260ms var(--ease); }
   /* La jugada aparece como si se escribiera de izquierda a derecha. */
   @keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }

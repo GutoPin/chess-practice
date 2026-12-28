@@ -1,9 +1,9 @@
 <script lang="ts">
   // Ventaja a lo largo de la partida; cada punto es un error que se puede entrenar.
   import { formatScore } from '../domain/judge'
-  import type { Report } from '../domain/report'
+  import type { Mistake, Report } from '../domain/report'
 
-  const { report, onpick }: { report: Report; onpick: (index: number) => void } = $props()
+  const { report, done, onpick }: { report: Report; done: (m: Mistake) => boolean; onpick: (index: number) => void } = $props()
 
   const W = 600
   const H = 90
@@ -32,21 +32,22 @@
     </span>
   {/if}
   {#each report.mistakes as m, i (m.ply)}
-    <button style="left:{((m.ply + 1) / last) * 100}%;top:{(y(report.evals[m.ply + 1]) / H) * 100}%"
-      aria-label="Entrenar el error de la jugada {Math.floor(m.ply / 2) + 1}, {m.played}" onclick={() => onpick(i)}></button>
+    <button class={{ done: done(m) }} style="left:{((m.ply + 1) / last) * 100}%;top:{(y(report.evals[m.ply + 1]) / H) * 100}%"
+      aria-label="{done(m) ? 'Repetir' : 'Entrenar'} el error de la jugada {Math.floor(m.ply / 2) + 1}, {m.played}" onclick={() => onpick(i)}></button>
   {/each}
 </div>
 
 <style>
-  .graph { position: relative; height: 5.6rem; background: var(--paper); border-radius: 0.35rem; touch-action: pan-y; }
+  .graph { position: relative; height: 5.6rem; background: var(--rail); border-radius: 0.35rem; touch-action: pan-y; }
   svg { display: block; width: 100%; height: 100%; }
-  polygon { fill: var(--sq-light); }
-  polyline { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-  line { stroke: var(--rule); stroke-width: 1; vector-effect: non-scaling-stroke; }
-  .cross { position: absolute; inset-block: 0; width: 1px; background: var(--ink-soft); pointer-events: none; }
-  .tip { position: absolute; top: 0.2rem; z-index: 2; margin-inline: 0.4rem; padding: 0.1rem 0.5rem; border-radius: 0.3rem; background: var(--ink); color: var(--paper); font-size: 0.85rem; white-space: nowrap; pointer-events: none; }
+  polygon { fill: var(--raised); }
+  polyline { fill: none; stroke: var(--text); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .cross { position: absolute; inset-block: 0; width: 1px; background: var(--soft); pointer-events: none; }
+  .tip { position: absolute; top: 0.2rem; z-index: 2; margin-inline: 0.4rem; padding: 0.1rem 0.5rem; border-radius: 0.3rem; background: var(--text); color: var(--rail); font-size: 0.85rem; white-space: nowrap; pointer-events: none; }
   /* Zona táctil de 28 px alrededor de un punto de 12 px. */
   button { position: absolute; width: 28px; height: 28px; padding: 0; border: 0; background: none; transform: translate(-50%, -50%); cursor: pointer; }
-  button::before { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 2px var(--paper); transition: transform 120ms var(--ease); }
+  button::before { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 2px var(--rail); transition: transform 120ms var(--ease); }
+  .done::before { background: var(--good); }
   button:hover::before { transform: scale(1.4); }
 </style>

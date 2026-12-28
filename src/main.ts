@@ -1,6 +1,4 @@
-import '@fontsource-variable/familjen-grotesk'
-import '@fontsource/kalam/latin-400.css'
-import '@fontsource/kalam/latin-700.css'
+import '@fontsource-variable/rubik'
 import 'chessground/assets/chessground.base.css'
 import 'chessground/assets/chessground.cburnett.css'
 import './ui/styles.css'

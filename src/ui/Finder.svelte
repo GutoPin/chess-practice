@@ -178,8 +178,8 @@
   <div class="sides">
     {#if !editing}<button class="btn main" onclick={() => (editing = true)}>Poner una partida empezada</button>{/if}
     <div class="sides" role="group" aria-label="Tu color">
-      <button class="btn" aria-pressed={side === 'w'} onclick={() => choose('w')}>Juego con blancas</button>
-      <button class="btn" aria-pressed={side === 'b'} onclick={() => choose('b')}>Juego con negras</button>
+      <button class="btn" aria-pressed={side === 'w'} onclick={() => choose('w')}>Con blancas</button>
+      <button class="btn" aria-pressed={side === 'b'} onclick={() => choose('b')}>Con negras</button>
     </div>
   </div>
 </div>
@@ -291,21 +291,20 @@
 
 <style>
   .top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.8rem 2rem; margin-bottom: 1.1rem; }
-  h1 { font-size: clamp(1.7rem, 3vw, 2.4rem); }
-  .top p { color: var(--ink-soft); margin-top: 0.2rem; }
+  .top p { color: var(--soft); margin-top: 0.2rem; }
   .sides, .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .layout { display: grid; grid-template-columns: minmax(0, 32rem) minmax(0, 1fr); gap: 1.5rem clamp(1.5rem, 3vw, 3rem); align-items: start; }
   .game { position: sticky; top: 1rem; display: grid; gap: 0.7rem; width: 100%; max-width: max(20rem, calc(100dvh - 17rem)); }
-  .moves { display: flex; flex-wrap: wrap; gap: 0 0.5rem; min-height: 2.6rem; padding: 0.4rem 0.8rem; background: var(--paper); border-radius: 0.6rem; font-family: var(--hand); font-size: 1.15rem; }
-  .moves b { font: 500 0.85rem/2 'Familjen Grotesk Variable', sans-serif; color: var(--ink-soft); }
+  .moves { display: flex; flex-wrap: wrap; gap: 0 0.5rem; min-height: 2.6rem; padding: 0.4rem 0.8rem; background: var(--panel); border-radius: var(--radius); font-weight: 500; }
+  .moves b { margin-right: 0.15rem; font-weight: 400; color: var(--soft); }
   .opening { min-height: 3rem; font-weight: 600; }
-  li p.variant { color: var(--ink); font-weight: 500; }
+  li p.variant { color: var(--text); font-weight: 500; }
   form { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   form input { flex: 1 1 8rem; min-width: 0; }
-  .error { padding: 0.6rem 0.8rem; background: var(--pink); border-radius: 0.6rem; }
+  .error { padding: 0.6rem 0.8rem; background: var(--bad-bg); border-radius: 0.6rem; }
   section { margin-bottom: 1.6rem; }
-  .advice { display: grid; gap: 0.4rem; justify-items: start; min-height: 11.5rem; align-content: start; padding: 1rem 1.1rem; background: var(--paper); border-radius: 0.6rem; }
-  .advice.slip { background: #bfe9d3; }
+  .advice { display: grid; gap: 0.4rem; justify-items: start; min-height: 11.5rem; align-content: start; padding: 1rem 1.1rem; background: var(--panel); border-radius: 0.6rem; }
+  .advice.slip { background: var(--good-bg); }
   .advice h2 { margin: 0; font-size: 1.35rem; }
   .advice .san { font-size: 1.6rem; }
   .advice > .btn { margin-top: 0.3rem; }
@@ -313,14 +312,14 @@
   .advice ul { width: 100%; }
   h2 { font-size: 1.2rem; margin-bottom: 0.6rem; }
   .chips .btn { gap: 0.45rem; }
-  .san { font-family: var(--hand); font-size: 1.2rem; line-height: 1.2; }
-  small { font-size: 0.85rem; color: var(--ink-soft); }
-  ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
-  li { display: flex; align-items: center; gap: 0.9rem; min-height: 3.9rem; padding: 0.45rem 0; border-bottom: 1px solid var(--rule); }
+  .san { font-weight: 700; }
+  small { font-size: 0.85rem; color: var(--soft); }
+  ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  li { display: flex; align-items: center; gap: 0.9rem; min-height: 3.9rem; padding: 0.45rem 0; border-bottom: 1px solid var(--line); }
   li > div { flex: 1; min-width: 0; }
   li a { font-weight: 600; }
-  li p { font-size: 0.95rem; color: var(--ink-soft); }
-  li .btn { min-width: 4rem; font-family: var(--hand); font-size: 1.1rem; }
+  li p { font-size: 0.95rem; color: var(--soft); }
+  li .btn { min-width: 4.5rem; }
   .score { font-weight: 600; font-variant-numeric: tabular-nums; }
   .more { margin-top: 1rem; }
   @media (max-width: 860px) {

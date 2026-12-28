@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js'
 import { freeCaptures } from './drill'
+import type { Grade } from './grade'
 
 type Side = 'w' | 'b'
 export type Kind = 'regalo' | 'mate' | 'gratis' | 'remate' | 'tactica'
@@ -18,11 +19,16 @@ export interface Mistake {
   fen: string; played: string; best: string; loss: number; kind: Kind; clock?: number
 }
 
+/** Una jugada de la partida con su símbolo. `best`: la del motor, si era otra. */
+export interface Graded { san: string; grade: Grade; best?: string }
+
 export interface Report {
   game: Omit<Game, 'moves' | 'clocks'>
   /** Evaluación tras cada media jugada, desde tu lado y limitada a ±10 peones. */
   evals: number[]
   mistakes: Mistake[]
+  /** Falta en los informes guardados antes de que hubiera símbolos. */
+  graded?: Graded[]
   /** Gambitos que tuviste a una jugada, y si los jugaste. */
   chances: { id: string; played: boolean }[]
 }

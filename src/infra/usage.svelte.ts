@@ -1,10 +1,14 @@
 import type { Result, Use, Where } from '../domain/usage'
 
 const KEY = 'gambitos.uso.v1'
-interface Stored { uses: Use[]; traps: Record<string, { seen: number; missed: number }>; bot: Record<string, Record<Result, number>>; elo?: number }
+/** Contra el bot: que te lleven de la mano o descubrir solo qué ha salido. */
+export type Help = 'guia' | 'sorpresa'
+type Tries = Record<string, { seen: number; missed: number }>
+/** `chances`: ocasiones de usar una de tus jugadas contra el bot. */
+interface Stored { uses: Use[]; traps: Tries; chances: Tries; bot: Record<string, Record<Result, number>>; elo?: number; help?: Help }
 
 function load(): Stored {
-  const empty: Stored = { uses: [], traps: {}, bot: {} }
+  const empty: Stored = { uses: [], traps: {}, chances: {}, bot: {} }
   try {
     return { ...empty, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
   } catch {
@@ -34,15 +38,19 @@ class Usage {
     this.save()
   }
 
-  trap(gambit: string, clean: boolean) {
-    const t = this.data.traps[gambit] ?? { seen: 0, missed: 0 }
-    this.data.traps[gambit] = { seen: t.seen + 1, missed: t.missed + (clean ? 0 : 1) }
+  private count(where: 'traps' | 'chances', id: string, clean: boolean) {
+    const t = this.data[where][id] ?? { seen: 0, missed: 0 }
+    this.data[where][id] = { seen: t.seen + 1, missed: t.missed + (clean ? 0 : 1) }
     this.save()
   }
 
-  /** Último nivel elegido. */
-  setElo(elo: number) {
+  trap = (gambit: string, clean: boolean) => this.count('traps', gambit, clean)
+  chance = (play: string, taken: boolean) => this.count('chances', play, taken)
+
+  /** Últimos ajustes de la partida contra el bot. */
+  prefer(elo: number, help: Help) {
     this.data.elo = elo
+    this.data.help = help
     this.save()
   }
 

@@ -29,6 +29,6 @@
 
 <style>
   .mini { position: relative; width: 100%; height: auto; aspect-ratio: 1; border-radius: 0.35rem; overflow: hidden; }
-  span { position: absolute; inset: 0 auto auto 0; width: 12.5%; height: 12.5%; background: rgb(255 216 77 / 0.75); }
+  span { position: absolute; inset: 0 auto auto 0; width: 12.5%; height: 12.5%; background: rgb(247 197 60 / 0.65); }
   piece { inset: 0 auto auto 0; pointer-events: none; }
 </style>

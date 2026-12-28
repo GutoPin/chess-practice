@@ -5,8 +5,7 @@
   "type": "module",
   "license": "GPL-3.0-or-later",
   "dependencies": {
-    "@fontsource-variable/familjen-grotesk": "^5.3.1",
-    "@fontsource/kalam": "^5.3.1",
+    "@fontsource-variable/rubik": "^6.0.0",
     "chess.js": "^1.4.0",
     "chessground": "^9.2.1"
   },

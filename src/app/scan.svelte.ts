@@ -1,5 +1,7 @@
 import { Chess } from 'chess.js'
 import { findGambits } from '../data/finder'
+import { isBook } from '../data/repertoire'
+import { gradeMove, lifted } from '../domain/grade'
 import { clamp, judgeMove, type Game, type Report } from '../domain/report'
 import type { Analysis } from '../infra/engine'
 
@@ -27,6 +29,16 @@ export async function scanGame(game: Game, analyse: Analyse, onposition: () => b
     results.push(at.isGameOver() ? { best: '', score: at.isCheckmate() ? -10000 : 0 } : await analyse(fen))
   }
 
+  const history = board.history({ verbose: true })
+  const graded = history.map(({ san, lan }, ply) => {
+    const { best, score, candidates } = results[ply]
+    const grade = gradeMove({
+      fen: fens[ply], played: lan, best, before: score, second: candidates?.[1]?.score, after: -results[ply + 1].score,
+      last: history[ply - 1]?.to, slip: lifted(ply ? -results[ply - 1].score : undefined, score), book: isBook(game.moves.slice(0, ply + 1)),
+    })
+    return { san, grade, best: best === lan ? undefined : new Chess(fens[ply]).move(best).san }
+  })
+
   const mistakes: Report['mistakes'] = []
   game.moves.forEach((played, ply) => {
     if ((ply % 2 ? 'b' : 'w') !== game.side) return
@@ -41,7 +53,7 @@ export async function scanGame(game: Game, analyse: Analyse, onposition: () => b
   })
   const { moves: _moves, clocks: _clocks, ...info } = game
   return {
-    game: info, mistakes, chances: chancesIn(game, fens),
+    game: info, mistakes, graded, chances: chancesIn(game, fens),
     evals: results.map((r, ply) => clamp((ply % 2 ? 'b' : 'w') === game.side ? r.score : -r.score)),
   }
 }
@@ -66,8 +78,8 @@ export class Scan {
 
   async run(games: Game[]) {
     const token = ++this.token
-    // Las partidas ya analizadas se reutilizan.
-    const known = new Map(this.reports.map((r) => [r.game.id, r]))
+    // Las partidas ya analizadas se reutilizan, salvo las antiguas sin símbolos.
+    const known = new Map(this.reports.filter((r) => r.graded).map((r) => [r.game.id, r]))
     this.reports = games.flatMap((g) => known.get(g.id) ?? [])
     const pending = games.filter((g) => !known.has(g.id))
     this.total = pending.reduce((n, g) => n + g.moves.length + 1, 0)

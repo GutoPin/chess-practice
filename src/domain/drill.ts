@@ -36,7 +36,7 @@ export function takesOpposition(fen: string, moves: string): boolean {
 }
 
 /** Un reto: posición y jugadas válidas. `line` alterna tus jugadas con las del rival. */
-export interface Task { id: string; fen: string; last?: [string, string]; line: string[]; accepted?: string[] }
+export interface Task { id: string; name?: string; fen: string; last?: [string, string]; line: string[]; accepted?: string[] }
 export type TaskSource = (score: number, used: Set<string>) => Task | undefined
 
 const pick = <T>(items: T[]): T | undefined => items[Math.floor(Math.random() * items.length)]
@@ -86,6 +86,20 @@ export function risingTactics(puzzles: Puzzle[]): TaskSource {
     const near = fresh.filter((p) => Math.abs(p[3] - target) <= 120)
     const puzzle = pick(near) ?? fresh.at(-1)
     return puzzle && toTask(puzzle)
+  }
+}
+
+/** Aperturas de memoria desde la primera jugada. Cuando se acaban, vuelven a salir. */
+export function openingRun(lines: { id: string; name: string; side: 'w' | 'b'; moves: string }[]): TaskSource {
+  return (_, used) => {
+    const { id, name, side, moves } = (pick(lines.filter((l) => !used.has(l.id))) ?? pick(lines))!
+    const game = new Chess()
+    for (const san of moves.split(' ')) game.move(san)
+    const played = game.history({ verbose: true })
+    const [first] = played
+    return side === 'w'
+      ? { id, name, fen: first.before, line: played.map((m) => m.lan) }
+      : { id, name, fen: first.after, last: [first.from, first.to], line: played.slice(1).map((m) => m.lan) }
   }
 }
 

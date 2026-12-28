@@ -1,12 +1,12 @@
 <script lang="ts">
   // Mates típicos de apertura: lista y, con uno elegido, su mesa de práctica.
-  import { Chess } from 'chess.js'
   import { onDestroy } from 'svelte'
   import { Session, type Mode } from '../app/session.svelte'
-  import { mates, mateUrl, type Trap } from '../data/repertoire'
+  import { boardAfter, mates, mateUrl, type Trap } from '../data/repertoire'
   import { buildTree } from '../domain/tree'
   import type { Mark } from './marks'
   import MiniBoard from './MiniBoard.svelte'
+  import PickButton from './PickButton.svelte'
   import { route } from './router.svelte'
   import Table from './Table.svelte'
 
@@ -30,25 +30,19 @@
   })
   const session = at < 0 ? undefined : new Session(options('ver'))
   onDestroy(() => session?.dispose())
-
-  function finalBoard(t: Trap) {
-    const game = new Chess()
-    for (const san of t.moves.split(' ')) game.move(san)
-    const last = game.history({ verbose: true }).at(-1)!
-    return { fen: game.fen(), last: [last.from, last.to] }
-  }
 </script>
 
 {#if session}
   <div class="top">
     <div>
-      <a class="back" href="#/mates">Todos los mates</a>
       <h1>{mate.name}</h1>
       <p>{summary(mate)}</p>
     </div>
-    <div class="modes" role="group" aria-label="Modo">
+    <div class="strip" role="group" aria-label="Qué hacer con este mate">
       <button class="btn" aria-pressed={session.mode === 'ver'} onclick={() => session.start(options('ver'))}>Ver</button>
       <button class="btn" aria-pressed={session.mode === 'practicar'} onclick={() => session.start(options('practicar'))}>Practicar</button>
+      <a class="btn" href="#/bot/{encodeURIComponent(mate.name)}">Contra el bot</a>
+      <PickButton id={mate.name} title={mate.name} />
     </div>
   </div>
   <Table {session} {marks} title={mate.name}>
@@ -56,15 +50,16 @@
   </Table>
 {:else}
   <h1>Mates rápidos</h1>
-  <p class="intro">Mates típicos de la apertura, del más corto al más largo. Solo salen si el rival se equivoca.</p>
-  <ul>
+  <p class="intro">Mates típicos de la apertura, del más corto al más largo. Solo salen si el rival se equivoca. Pulsa + para que te salgan contra el bot.</p>
+  <ul class="cards">
     {#each mates as t (t.name)}
       <li>
         <a href={mateUrl(t.name)}>
-          <MiniBoard {...finalBoard(t)} side={t.side} />
+          <MiniBoard {...boardAfter(t.moves)} side={t.side} />
           <h2>{t.name}</h2>
           <p>{summary(t)}</p>
         </a>
+        <div class="pick"><PickButton id={t.name} title={t.name} compact /></div>
       </li>
     {/each}
   </ul>
@@ -72,15 +67,7 @@
 
 <style>
   .top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.8rem 2rem; margin-bottom: 1.1rem; }
-  .back { font-size: 0.95rem; }
-  h1 { font-size: clamp(1.7rem, 3vw, 2.4rem); }
-  p { color: var(--ink-soft); }
-  .modes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .top > * { min-width: 0; max-width: 100%; }
+  .top p, .intro { color: var(--soft); }
   .intro { margin: 0.3rem 0 1.4rem; }
-  ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(10.5rem, 44%), 1fr)); gap: 1.8rem 1.25rem; }
-  li a { display: block; text-decoration: none; border-radius: 0.35rem; }
-  li a :global(.mini) { transition: transform 180ms var(--ease); }
-  @media (hover: hover) { li a:hover :global(.mini) { transform: scale(1.03); } li a:hover h2 { text-decoration: underline; } }
-  h2 { margin: 0.6rem 0 0.2rem; font-size: 1.05rem; letter-spacing: -0.01em; }
-  li p { font-size: 0.9rem; }
 </style>

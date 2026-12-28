@@ -78,11 +78,11 @@
   .squares { position: absolute; inset: 0; z-index: 5; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); }
   .squares button { min-width: 0; padding: 0; border: 0; background: none; cursor: pointer; }
   .squares button:focus-visible { outline-offset: -3px; }
-  @media (hover: hover) { .squares button:hover { background: rgb(27 31 75 / 0.25); } }
+  @media (hover: hover) { .squares button:hover { background: rgb(247 197 60 / 0.45); } }
   .panel { display: grid; gap: 1rem; max-width: 34rem; }
   .tools { display: grid; grid-template-columns: repeat(6, minmax(0, 3.6rem)); gap: 0.4rem; }
-  .tools button { position: relative; width: auto; height: auto; padding: 0; aspect-ratio: 1; border: 2px solid var(--rule); border-radius: 0.6rem; background: var(--paper); cursor: pointer; }
-  .tools button[aria-pressed='true'] { border-color: var(--ink); background: var(--yellow); }
+  .tools button { position: relative; width: auto; height: auto; padding: 0; aspect-ratio: 1; border: 2px solid transparent; border-radius: var(--radius); background: var(--sq-dark); cursor: pointer; }
+  .tools button[aria-pressed='true'] { border-color: var(--text); background: var(--gold); }
   .tools piece { inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
   .status { min-height: 3rem; font-weight: 600; }

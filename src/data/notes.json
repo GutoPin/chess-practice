@@ -43,5 +43,7 @@
   "Italian Game: Fried Liver Attack": { "es": "Ataque Fegatello", "idea": "Sacrificas el caballo en f7 para sacar al rey negro a e6.", "plan": "Df3+, Cc3 y d4. Suma atacantes sobre d5 antes de recuperar material." },
   "Italian Game: Traxler Counterattack": { "es": "Contraataque Traxler", "idea": "Ignoras la amenaza en f7 y atacas f2.", "plan": "Si Cxf7, ...Axf2+ con ataque salvaje. Axf7+ es la respuesta más segura del blanco." },
   "Indian Defense: Omega Gambit": { "es": "Gambito Omega", "idea": "Entregas e4 para jugar una especie de Blackmar-Diemer.", "plan": "Ad3 y Cf3 si toma, buscando desarrollo." },
-  "Indian Defense: Gibbins-Weidenhagen Gambit": { "es": "Gambito Gibbins-Weidenhagen", "idea": "Ofreces g4 para sacar al caballo de f6 y tomar el centro.", "plan": "e4, Ae2 y h4 con presión en el flanco de rey." }
+  "Indian Defense: Gibbins-Weidenhagen Gambit": { "es": "Gambito Gibbins-Weidenhagen", "idea": "Ofreces g4 para sacar al caballo de f6 y tomar el centro.", "plan": "e4, Ae2 y h4 con presión en el flanco de rey." },
+  "Scandinavian Defense: Leonhardt Gambit": { "es": "Gambito Leonhardt", "idea": "Regalas el peón de b4 para que la torre gane tiempos contra la dama negra.", "plan": "Tb1, Cf3, Ac4 y enroque: el negro mueve la dama mientras tú sacas todas las piezas." },
+  "King's Pawn Game: Kiddie Countergambit": { "es": "Contragambito Kiddie", "idea": "Contra la dama que sale en la jugada 2: le dejas el peón de e5 y sacas piezas atacándola.", "plan": "...Ae7, ...O-O y ...d5, siempre con amenaza sobre la dama blanca." }
 }

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import data from '../data/puzzles.json'
-import { squareHint, freeCaptures, freePiece, mateInOne, risingTactics, type Puzzle } from '../domain/drill'
+import { systems } from '../data/repertoire'
+import { squareHint, freeCaptures, freePiece, mateInOne, openingRun, risingTactics, type Puzzle } from '../domain/drill'
 import { Round } from './round.svelte'
 
 const puzzles = data as unknown as Puzzle[]
@@ -25,6 +26,19 @@ it.each([['mate', mateInOne], ['gratis', freePiece], ['táctica', risingTactics]
     }
   }
   expect(round.lives).toBe(3)
+  round.dispose()
+})
+
+it('apertura: cuenta cada jugada, no gira el tablero y, al acabarse las líneas vuelven a salir', () => {
+  const lines = systems[1].lines.slice(0, 2).map((l, i) => ({ id: String(i), name: 'Caro-Kann', side: 'b' as const, moves: l.moves }))
+  const round = new Round({ seconds: 60, source: openingRun(lines), each: true, onfinish: () => {} })
+  // Las dos líneas suman menos de 20 jugadas tuyas.
+  for (let i = 0; i < 30; i++) {
+    round.move(round.task!.line[(round as unknown as { step: number }).step])
+    expect(round.side).toBe('b')
+    vi.advanceTimersByTime(260)
+  }
+  expect([round.score, round.lives]).toEqual([30, 3])
   round.dispose()
 })
 

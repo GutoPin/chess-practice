@@ -10,6 +10,8 @@ interface Options {
   seconds: number
   /** Sin origen de retos, la ronda es de coordenadas. */
   source?: TaskSource
+  /** Cuenta cada jugada, no solo el reto entero. */
+  each?: boolean
   onfinish: (score: number) => void
 }
 
@@ -21,6 +23,8 @@ export class Round {
   over = $state(false)
   square = $state(randomSquare())
   task = $state.raw<Task>()
+  /** Tu color en este reto: no cambia mientras responde el rival. */
+  side = $state<'w' | 'b'>('w')
   fen = $state('')
   revision = $state(0)
   last = $state<[string, string] | undefined>()
@@ -77,7 +81,7 @@ export class Round {
     this.step += 2
     this.busy = true
     const solved = mate || this.step >= line.length
-    if (solved) this.score++
+    if (solved || this.opts.each) this.score++
     this.pending = setTimeout(() => {
       this.busy = false
       if (solved) return this.nextTask()
@@ -116,6 +120,7 @@ export class Round {
     this.used.add(this.task.id)
     this.step = 0
     this.show(this.task.fen, this.task.last)
+    this.side = this.turn
   }
 
   private show(fen: string, last?: [string, string]) {

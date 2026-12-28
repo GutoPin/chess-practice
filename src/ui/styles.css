@@ -1,69 +1,117 @@
+/* Carbón cálido, como la sala de entrenamiento; el rojo se reserva para actuar. */
 :root {
-  --ink: #1b1f4b;
-  --ink-soft: #565c8c;
-  --paper: #ffffff;
-  --desk: #dfe4f6;
-  --rule: #b9c1e4;
-  --yellow: #ffd84d;
-  --pink: #f9c6d6;
-  --good: #14734a;
-  --bad: #b8213f;
-  --sq-light: #e6eaf9;
-  --sq-dark: #7f8dcb;
-  --hand: 'Kalam', cursive;
+  color-scheme: dark;
+  --bg: #2a2422;
+  --rail: #1e1917;
+  --panel: #362e2b;
+  --raised: #493f3b;
+  --line: #524642;
+  --text: #fcf6f2;
+  --soft: #cabcb4;
+  --red: #d53a2a;
+  --red-deep: #96261a;
+  --red-light: #ff9584;
+  --selected: #682c23;
+  --gold: #f4bd45;
+  --on-gold: #2b1d08;
+  --good: #93d36c;
+  --good-bg: #2f4a2a;
+  --warn-bg: #594416;
+  --bad: #ffab6b;
+  --bad-bg: #63371f;
+  --sq-light: #f2e1cf;
+  --sq-dark: #b05b49;
+  --radius: 0.6rem;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  color: var(--ink);
-  background: var(--desk);
-  font: 1rem/1.5 'Familjen Grotesk Variable', system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  accent-color: var(--red);
+  font: 1rem/1.5 'Rubik Variable', system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100dvh; }
 h1, h2, h3, p { margin: 0; }
-h1, h2, h3 { line-height: 1.12; text-wrap: balance; letter-spacing: -0.02em; }
-a { color: inherit; }
-button, input, select { font: inherit; color: inherit; }
-:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+h1, h2, h3 { line-height: 1.15; text-wrap: balance; font-weight: 700; letter-spacing: -0.01em; }
+h1 { font-size: 1.9rem; }
+strong, b { font-weight: 700; }
+a { color: inherit; text-decoration-color: var(--red-light); text-underline-offset: 0.2em; }
+button, input, select, textarea { font: inherit; color: inherit; }
+::selection { background: var(--red); color: #fff; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
 .btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: 2.75rem; padding: 0.45rem 1.05rem;
-  border: 2px solid var(--ink); border-radius: 0.6rem;
-  background: var(--paper); font-weight: 600; text-decoration: none; cursor: pointer;
-  transition: transform 120ms var(--ease), background 120ms;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+  min-height: 2.75rem; padding: 0.4rem 1rem 0.55rem;
+  border: 0; border-radius: var(--radius);
+  background: var(--raised); box-shadow: inset 0 -3px rgb(0 0 0 / 0.28);
+  font-weight: 600; text-decoration: none; cursor: pointer;
+  transition: background 140ms, transform 120ms var(--ease), box-shadow 120ms;
 }
-.btn:active { transform: scale(0.96); }
-.btn:disabled { opacity: 0.45; cursor: default; transform: none; }
-.btn.main { background: var(--yellow); }
-.btn[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+.btn:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 -1px rgb(0 0 0 / 0.28); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.main { background: var(--red); color: #fff; }
+.btn.big { min-height: 3.75rem; padding-inline: 2rem; font-size: 1.3rem; font-weight: 700; }
+.btn[aria-pressed='true'] { background: var(--selected); box-shadow: inset 0 0 0 2px var(--red-light); }
 @media (hover: hover) {
-  .btn:not(:disabled, [aria-pressed='true']):hover { background: var(--pink); }
+  .btn:not(:disabled, [aria-pressed='true']):hover { background: #5a4e49; }
+  .btn.main:not(:disabled):hover { background: #e44a39; }
 }
 
 .field {
   min-height: 2.75rem; padding: 0.4rem 0.8rem;
-  border: 2px solid var(--ink); border-radius: 0.6rem; background: var(--paper);
+  border: 1px solid #86756d; border-radius: var(--radius); background: var(--rail);
 }
+.field::placeholder { color: #ab9b93; opacity: 1; }
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
+
+::file-selector-button {
+  margin-right: 0.7rem; padding: 0.2rem 0.7rem; border: 0; border-radius: 0.35rem;
+  background: var(--raised); color: var(--text); font: inherit; cursor: pointer;
+}
+
+/* Botones que en el móvil no caben en una fila: se deslizan en vez de apilarse. */
+.strip { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+@media (max-width: 560px) {
+  .strip { flex-wrap: nowrap; margin-inline: -1rem; padding: 0 1rem; overflow-x: auto; scrollbar-width: none; }
+  .strip > * { flex: none; }
+}
+
+/* Rejilla de tarjetas con minitablero */
+.cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11.5rem, 44%), 1fr)); gap: 1rem; }
+.cards > li { position: relative; }
+.cards > li > a { display: block; height: 100%; padding: 0.7rem 0.7rem 0.9rem; border-radius: var(--radius); background: var(--panel); text-decoration: none; transition: background 140ms; }
+.cards > li > a:hover { background: var(--raised); }
+.cards h2 { min-height: 2.75rem; margin: 0.7rem 0 0.3rem; padding-right: 3rem; font-size: 1.05rem; text-wrap: wrap; }
+.cards p { font-size: 0.9rem; color: var(--soft); }
+/* Cuadrado como el minitablero: el botón cuelga justo debajo, a la derecha del nombre. */
+.cards .pick { position: absolute; inset: 0.7rem 0.7rem auto; display: grid; place-items: end; aspect-ratio: 1; pointer-events: none; }
+.cards .pick .btn { margin-bottom: -3.35rem; pointer-events: auto; }
 
 /* Tablero */
 cg-board, .mini {
   background: repeating-conic-gradient(var(--sq-dark) 0 25%, var(--sq-light) 0 50%) 0 0 / 25% 25%;
 }
-cg-board square.last-move { background: rgb(255 216 77 / 0.62); }
-cg-board square.selected { background: rgb(27 31 75 / 0.4); }
-cg-board square.move-dest { background: radial-gradient(rgb(27 31 75 / 0.42) 21%, transparent 22%); }
-cg-board square.oc.move-dest { background: radial-gradient(transparent 0 78%, rgb(27 31 75 / 0.42) 80%); }
-cg-board square.move-dest:hover { background: rgb(27 31 75 / 0.3); }
-cg-board square.check { background: radial-gradient(rgb(184 33 63 / 0.95), rgb(184 33 63 / 0) 75%); }
-.cg-wrap coords { font: 600 0.68rem/1 'Familjen Grotesk Variable', sans-serif; color: var(--ink); opacity: 0.75; text-transform: none; }
-.cg-wrap coords.files { left: 0; bottom: 2px; height: auto; text-align: right; }
+cg-board { border-radius: 0.3rem; }
+cg-board square.last-move { background: rgb(247 197 60 / 0.6); }
+cg-board square.selected { background: rgb(247 197 60 / 0.75); }
+cg-board square.move-dest { background: radial-gradient(rgb(40 20 14 / 0.42) 21%, transparent 22%); }
+cg-board square.oc.move-dest { background: radial-gradient(transparent 0 76%, rgb(40 20 14 / 0.45) 78%); }
+cg-board square.move-dest:hover { background: rgb(40 20 14 / 0.3); }
+/* El tablero ya es rojizo: el jaque lleva un núcleo casi blanco para que se vea. */
+cg-board square.check { background: radial-gradient(#fff2c4 0 18%, #ff3b1f 48%, rgb(214 20 0 / 0.55) 74%, transparent 90%); }
+.cg-wrap coords { font: 600 0.7rem/1 'Rubik Variable', sans-serif; opacity: 1; }
+.cg-wrap coords.files { left: 0; bottom: 2px; height: auto; text-align: right; text-transform: none; }
 .cg-wrap coords.files coord { padding: 0 3px 0 0; }
 .cg-wrap coords.ranks { top: 0; left: 3px; }
 .cg-wrap coords.ranks coord { transform: none; padding-top: 3px; }
+/* Cada coordenada, del color de la casilla contraria. */
+.cg-wrap coords coord:nth-child(odd), .cg-wrap coords.black coord:nth-child(even) { color: var(--sq-light); }
+.cg-wrap coords coord:nth-child(even), .cg-wrap coords.black coord:nth-child(odd) { color: #8c3b2c; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+  /* A 0, no a 1 ms: con cualquier duración el tablero se mide a medio cambiar y descoloca las piezas. */
+  *, ::before, ::after { animation-duration: 1ms !important; transition-duration: 0s !important; }
 }
