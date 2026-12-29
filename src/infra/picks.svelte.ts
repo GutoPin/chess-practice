@@ -1,6 +1,7 @@
 import { starters } from '../data/plays'
 
-const KEY = 'gambitos.mias.v1'
+// v3: el grupo inicial pasó a ser el de llegar a 1000; la lista anterior sigue guardada en v1.
+const KEY = 'gambitos.mias.v3'
 
 function load(): string[] {
   try {

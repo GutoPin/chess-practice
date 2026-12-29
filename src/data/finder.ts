@@ -1,6 +1,6 @@
 import { buildFinder, type Match } from '../domain/finder'
 import { gambitsIn } from '../domain/usage'
-import { findGroup, groups, mates, titleOf, worthPlaying, type Side } from './repertoire'
+import { coreOf, entryPly, findGroup, groups, mainLines, mates, titleOf, worthPlaying, type Side } from './repertoire'
 
 let finder: ReturnType<typeof buildFinder> | undefined
 const losing = new Set(groups.filter((g) => !worthPlaying(g)).map((g) => g.id))
@@ -9,13 +9,22 @@ const rank = new Map(groups.map((g, i) => [g.id, i]))
 const MAX_PLIES = 30
 
 /** El índice se construye en el primer uso. */
-const findAll: ReturnType<typeof buildFinder> = (...args) => (finder ??= buildFinder(groups.filter((g) => g.gambit)))(...args)
+const findAll: ReturnType<typeof buildFinder> = (...args) => (finder ??= buildFinder(groups.filter((g) => g.gambit).map((g) => ({ ...g, lines: mainLines(g) }))))(...args)
 
 /** Busca gambitos por posición, sin los que salen perdiendo. */
 export const findGambits = (fen: string, side: Side) => findAll(fen, side, (id) => !losing.has(id))
 
 /** Gambitos que ofreciste en una partida, incluidos los que salen perdiendo. */
 export const gambitsPlayed = (moves: string[], side: Side) => gambitsIn(moves.slice(0, MAX_PLIES), side, findAll, (id) => rank.get(id)!)
+
+let openingFinder: ReturnType<typeof buildFinder> | undefined
+/** Aperturas del grupo principal que no son gambitos: solo salen si las tienes elegidas. */
+function findOpenings(fen: string, side: Side, mine: string[]) {
+  openingFinder ??= buildFinder(groups.filter((g) => !g.gambit && coreOf(g.id)).map((g) => ({
+    ...g, lines: g.lines.map((l) => ({ ...l, offered: entryPly(l.moves, coreOf(g.id)!.root!) })),
+  })))
+  return openingFinder(fen, side, (id) => mine.includes(id)).matches
+}
 
 let mateFinder: ReturnType<typeof buildFinder> | undefined
 const slips = new Map(mates.map((m) => [m.name, m.slip]))
@@ -47,12 +56,12 @@ const ROOM = 4
 
 /** Lo que te puede salir cuando te toca mover, con lo urgente primero y tus jugadas (`mine`) por delante de las demás. */
 export function chancesAt(fen: string, side: Side, mine: string[] = []): Chance[] {
-  const own = (m: Match) => (mine.includes(m.id) ? 0 : 1)
+  const own = (m: { id: string }) => (mine.includes(m.id) ? 0 : 1)
   const make = (kind: Chance['kind'], list: Match[], title: (id: string) => string, max: number) =>
     list.slice(0, max).map((m): Chance => ({ id: m.id, title: title(m.id), san: m.next[0], kind, steps: Math.ceil(m.remaining / 2) }))
   const gambit = (id: string) => titleOf(findGroup(id)!)
-  const score = (m: Match) => findGroup(m.id)!.score!
-  const found = findGambits(fen, side).matches.filter((m) => m.next.length)
+  const score = (m: Match) => findGroup(m.id)!.score ?? 0
+  const found = [...findGambits(fen, side).matches, ...findOpenings(fen, side, mine)].filter((m) => m.next.length)
   const best = (list: Match[]) => list.sort((a, b) => own(a) - own(b) || score(b) - score(a))
   const known = (list: Match[]) => list.sort((a, b) => own(a) - own(b) || rank.get(a.id)! - rank.get(b.id)!)
   const threats = findMates(fen, side)
@@ -60,8 +69,10 @@ export function chancesAt(fen: string, side: Side, mine: string[] = []): Chance[
     ...make('mate', threats.filter((m) => m.ready), (id) => id, 2),
     ...make('dentro', best(found.filter((m) => m.remaining <= 0)), gambit, 1),
     ...make('ahora', best(found.filter((m) => m.remaining === 1)), gambit, 3),
-    ...make('trampa', threats.filter((m) => !m.ready).sort((a, b) => own(a) - own(b)), (id) => id, 2),
-    ...make('luego', known(found.filter((m) => m.remaining > 1)), gambit, ROOM),
+    ...[
+      ...make('trampa', threats.filter((m) => !m.ready).sort((a, b) => own(a) - own(b)), (id) => id, 2),
+      ...make('luego', known(found.filter((m) => m.remaining > 1)), gambit, ROOM),
+    ].sort((a, b) => own(a) - own(b)),
   ].slice(0, ROOM)
 }
 

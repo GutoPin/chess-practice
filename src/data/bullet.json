@@ -1,5 +1,5 @@
 [
-  { "id": "bullet-londres", "name": "Londres para bullet", "side": "w",
+  { "id": "bullet-londres", "name": "Londres para bullet", "side": "w", "when": "w", "role": "Segura: empieza por esta",
     "idea": "El mismo dibujo contra casi todo: peones en d4, e3 y c3, y el alfil fuera de la cadena antes de cerrarla con e3.",
     "plan": "Con el dibujo hecho, mete el caballo en e5 o rompe con e4. Tu alfil de d3 mira a h7.",
     "rules": [
@@ -9,6 +9,13 @@
       { "when": "Si juega …g6", "play": "Be2 y h3 en lugar de Bd3.", "why": "Cuando llegue …e5, tu alfil se esconde en h2 y no hay doble de peón." },
       { "when": "Si ataca tu alfil con …Bd6 o un caballo", "play": "Bg3. Si el caballo fue a h5 y tu dama lo ve, Qxh5.", "why": "Si cambian en g3, recapturas con el peón y abres la columna de la torre." },
       { "when": "Si juega …Bg4", "play": "Be2 si tu caballo ya está en f3. Si no, f3 y el alfil se tiene que ir.", "why": "Sin el caballo en f3, jugar e3 deja tu dama a tiro." }
+    ],
+    "attacks": [
+      { "when": "Si ofrece un peón con …g5", "play": "Bxg5, y si lo echa con …f6, Bh4.", "why": "Es un peón gratis y su rey queda abierto." },
+      { "when": "Si salta con …Nb4", "play": "a3.", "why": "Si come en c2 con jaque, tu dama recaptura y ganas un caballo." },
+      { "when": "Si ataca b2 con …Qb6 antes de que juegues c3", "play": "Nc3.", "why": "Si come en b2, Nxd5 amenaza el doble en c7." },
+      { "when": "Si lanza los peones con …h5 y …h4", "play": "Bxh4.", "why": "Si la torre toma, tu caballo de f3 la recaptura." },
+      { "when": "Si juega 1…e5 y saca la dama a h4", "play": "Nf3, y si va a e4, Nc3.", "why": "Cada pieza que sacas ataca a su dama." }
     ],
     "lines": [
       { "name": "Lo normal: …d5, …Nf6 y …e6", "moves": "d4 d5 Bf4 Nf6 e3 e6 Nf3 Be7 Bd3 O-O Nbd2 Nbd7 c3 c6 O-O" },
@@ -24,9 +31,19 @@
       { "name": "Regalo: …Nh5", "moves": "d4 d5 Bf4 Nf6 e3 Nh5 Qxh5" },
       { "name": "Contra 1…c5", "moves": "d4 c5 e3 cxd4 exd4 d5 Bf4 Nc6 Nf3 Nf6 Bd3" },
       { "name": "Contra 1…e5 y …Qe7", "moves": "d4 e5 dxe5 Nc6 Nf3 Qe7 Nc3 Nxe5 e4" },
-      { "name": "Contra 1…e5 y …d6", "moves": "d4 e5 dxe5 d6 exd6 Bxd6 Nf3 Nf6 Nc3 O-O e4" }
+      { "name": "Contra 1…e5 y …d6", "moves": "d4 e5 dxe5 d6 exd6 Bxd6 Nf3 Nf6 Nc3 O-O e4" },
+      { "name": "Ataque …g5", "moves": "d4 d5 Bf4 g5 Bxg5 f6 Bh4" },
+      { "name": "Ataque …Nb4", "moves": "d4 d5 Bf4 Nc6 e3 Nb4 a3 Nxc2+ Qxc2" },
+      { "name": "Ataque …Qb6 y come en b2", "moves": "d4 d5 Bf4 c5 e3 Qb6 Nc3 Qxb2 Nxd5" },
+      { "name": "Ataque …h5 y …h4", "moves": "d4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 Bg3 h5 Bd3 h4 Bxh4 Rxh4 Nxh4" },
+      { "name": "Ataque …Ng4", "moves": "d4 d5 Bf4 Nf6 e3 Ng4 h3" },
+      { "name": "Ataque …Ne4", "moves": "d4 d5 Bf4 Nf6 e3 Ne4 Bd3" },
+      { "name": "Jaque …Bb4+", "moves": "d4 e6 Bf4 Bb4+ c3" },
+      { "name": "Contra 1…e5 y …Qh4", "moves": "d4 e5 dxe5 Qh4 Nf3 Qe4 Nc3" },
+      { "name": "Contra 1…e5 y …f6", "moves": "d4 e5 dxe5 f6 exf6 Nxf6 Nf3" },
+      { "name": "Contra 1…f5", "moves": "d4 f5 Bf4 Nf6 e3 e6 Nf3 Be7 Bd3 O-O O-O" }
     ] },
-  { "id": "bullet-caro", "name": "Caro-Kann para bullet", "side": "b",
+  { "id": "bullet-caro", "name": "Caro-Kann", "side": "b", "when": "e4", "role": "Segura: empieza por esta",
     "idea": "Contra 1.e4. Las dos primeras son siempre …c6 y …d5; en la tercera solo miras qué hizo con el peón de e4. Saca siempre el alfil antes de jugar …e6, o se queda encerrado.",
     "plan": "Termina con …Be7 y el enroque, y ataca el centro con …c5.",
     "rules": [
@@ -37,6 +54,15 @@
       { "when": "Si ataca tu alfil con Ng3", "play": "…Bg6, y si después llega h4, …h6. Si su otro caballo ya está en f3, mejor …Bg4 y, si lo echa con h3, …Bxf3.", "why": "Con …h6 tu alfil tiene una casilla en h7 y no lo atrapan." },
       { "when": "Si juega h4 con su peón en e5", "play": "…h5.", "why": "Si sigues con …e6, g4 y h5 atrapan tu alfil." },
       { "when": "Si pone Bd3 frente a tu alfil", "play": "…Bxd3.", "why": "Cambias tu alfil por el suyo bueno." }
+    ],
+    "attacks": [
+      { "when": "Si saca la dama en la segunda (2.Qh5)", "play": "…d5 igual y, si toma, …Nf6.", "why": "Atacas a su dama mientras sacas piezas, y el peón vuelve." },
+      { "when": "Si apunta a f7 con alfil y dama", "play": "…e6 contra Qh5; …Nf6 contra Qf3.", "why": "Le tapas el camino y ya no hay mate." },
+      { "when": "Si te ofrece otro peón con f3 cuando ya comiste en e4", "play": "…exf3, …Nf6 y …Bf5.", "why": "Te quedas el peón con tus piezas fuera; luego …e6 y enroque." },
+      { "when": "Si persigue tu alfil con g4", "play": "…Bg6 y, si sigue con h4, …h5.", "why": "El alfil no se queda atrapado y su rey pierde los peones que lo cubrían." },
+      { "when": "Si salta con Ng5 mirando a f7", "play": "…Nf6 y …e6.", "why": "Después …h6 lo echa." },
+      { "when": "Si defiende el caballo de e4 con Qf3", "play": "…e6.", "why": "Tu alfil de f5 queda defendido." },
+      { "when": "Si lo defiende con Bd3 y se olvida de d4", "play": "…Qxd4 y, si la ataca con Nf3, …Qd8.", "why": "Un peón de más y la dama vuelve a casa." }
     ],
     "lines": [
       { "name": "Se comen en e4", "moves": "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 Nf3 Nd7 Bc4 Ngf6 O-O e6" },
@@ -55,15 +81,32 @@
       { "name": "Peón a d3", "moves": "e4 c6 d3 d5 Nd2 dxe4 dxe4 e5 Ngf3 Nd7" },
       { "name": "Defiende con f3", "moves": "e4 c6 d4 d5 f3 dxe4 fxe4 e5" },
       { "name": "Peón a c4", "moves": "e4 c6 c4 d5 exd5 cxd5 cxd5 Nf6 Nc3 Nxd5" },
-      { "name": "Cambia en d5 y c4", "moves": "e4 c6 d4 d5 exd5 cxd5 c4 Nf6 Nc3 e6 Nf3 Be7" }
+      { "name": "Cambia en d5 y c4", "moves": "e4 c6 d4 d5 exd5 cxd5 c4 Nf6 Nc3 e6 Nf3 Be7" },
+      { "name": "Ataque 2.Qh5", "moves": "e4 c6 Qh5 d5 exd5 Nf6 Qe5 cxd5" },
+      { "name": "Ataque Bc4 y Qh5", "moves": "e4 c6 Bc4 d5 Bb3 dxe4 Qh5 e6 Nc3 Nf6" },
+      { "name": "Ataque Bc4 y Qf3", "moves": "e4 c6 Bc4 d5 exd5 cxd5 Bb3 Nc6 Qf3 Nf6" },
+      { "name": "Gambito con f3", "moves": "e4 c6 d4 d5 Nc3 dxe4 f3 exf3 Nxf3 Nf6 Bc4 Bf5 O-O e6" },
+      { "name": "Gambito con Bc4 y f3", "moves": "e4 c6 d4 d5 Nc3 dxe4 Bc4 Nf6 f3 exf3 Nxf3 Bf5" },
+      { "name": "Ataque g4", "moves": "e4 c6 d4 d5 e5 Bf5 g4 Bg6 h4 h5" },
+      { "name": "Ataque Nc3 y g4", "moves": "e4 c6 d4 d5 e5 Bf5 Nc3 e6 g4 Bg6 Nge2 Ne7" },
+      { "name": "Ataque h4 y h5", "moves": "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 h4 h6 h5 Bh7 Nf3 Nd7" },
+      { "name": "Ataque Ng5 pronto", "moves": "e4 c6 Nf3 d5 Nc3 dxe4 Ng5 Nf6 Bc4 e6" },
+      { "name": "Ataque Bc4 y Ng5", "moves": "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 Nf3 Nd7 Bc4 Ngf6 Ng5 e6 O-O h6" },
+      { "name": "Defiende con Qf3", "moves": "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Qf3 e6" },
+      { "name": "Defiende con Bd3 y deja d4", "moves": "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Bd3 Qxd4 Nf3 Qd8" },
+      { "name": "Contra 2.f4", "moves": "e4 c6 f4 d5 e5 Bf5 Nf3 e6" }
     ] },
-  { "id": "bullet-triangulo", "name": "Triángulo para bullet", "side": "b",
+  { "id": "bullet-triangulo", "name": "Triángulo para bullet", "side": "b", "when": "d4", "role": "Segura: empieza por esta",
     "idea": "Contra 1.d4, 1.c4, 1.Nf3 y lo demás. Empieza igual que la Caro-Kann: …c6 y …d5. Los peones de c6, d5 y e6 forman un triángulo muy difícil de romper.",
     "plan": "Con el rey enrocado, rompe con …c5 y abre camino al alfil de c8 con …b6.",
     "rules": [
       { "when": "Si cambia en d5", "play": "…cxd5 y sigue con el mismo orden.", "why": "Con el peón c el centro no se mueve." },
-      { "when": "Si juega e4", "play": "…dxe4. Si fue en la segunda jugada, ya es la Caro-Kann.", "why": "Si lo dejas ahí, e5 echa a tu caballo de f6." },
-      { "when": "Si empuja g4 o b4", "play": "Mira si el peón está solo: …Bxg4 o …Bxb4.", "why": "Suele ser un regalo." }
+      { "when": "Si juega e4", "play": "…dxe4. Si fue en la segunda jugada, ya es la Caro-Kann.", "why": "Si lo dejas ahí, e5 echa a tu caballo de f6." }
+    ],
+    "attacks": [
+      { "when": "Si empuja g4 o b4", "play": "Mira si el peón está solo: …Bxg4 o …Bxb4.", "why": "Suele ser un regalo." },
+      { "when": "Si abre 1.g4 y lo defiende con h3", "play": "…e5.", "why": "Te deja todo el centro: tómalo en vez de cerrar el triángulo." },
+      { "when": "Si hace un muro con f4 y Ne5", "play": "Enroca y …c5.", "why": "Golpeas el centro antes de que junte piezas contra tu rey." }
     ],
     "lines": [
       { "name": "Contra Nf3 y e3", "moves": "d4 c6 Nf3 d5 e3 Nf6 Bd3 e6 O-O Be7 Nbd2 O-O c3 Nbd7" },
@@ -74,6 +117,135 @@
       { "name": "Contra Nc3 y Bf4", "moves": "d4 c6 Nc3 d5 Bf4 Nf6 e3 e6 Nf3 Be7 Bd3 O-O O-O Nbd7" },
       { "name": "Con e4: es la Caro-Kann", "moves": "d4 c6 e4 d5 Nc3 dxe4 Nxe4 Bf5" },
       { "name": "Contra 1.c4", "moves": "c4 c6 Nc3 d5 cxd5 cxd5 d4 Nf6 Nf3 e6 e3 Be7 Bd3 O-O" },
-      { "name": "Contra 1.Nf3", "moves": "Nf3 c6 g3 d5 Bg2 Nf6 O-O e6 d3 Be7 Nbd2 O-O" }
+      { "name": "Contra 1.Nf3", "moves": "Nf3 c6 g3 d5 Bg2 Nf6 O-O e6 d3 Be7 Nbd2 O-O" },
+      { "name": "Ataque 1.g4", "moves": "g4 c6 Bg2 d5 h3 e5 d3 Ne7" },
+      { "name": "Regalo: 1.g4 sin defender", "moves": "g4 c6 Nc3 d5 d4 Bxg4" },
+      { "name": "Regalo: g4 en el Londres", "moves": "d4 c6 Bf4 d5 e3 Nf6 g4 Bxg4" },
+      { "name": "Muro con f4 y Ne5", "moves": "d4 c6 f4 d5 e3 Nf6 Bd3 e6 Nf3 Be7 O-O O-O Ne5 c5 c3 Nc6" },
+      { "name": "Ataque Ne5 y h4", "moves": "d4 c6 Bf4 d5 e3 Nf6 Nf3 e6 Bd3 Be7 Ne5 O-O h4 Nbd7" },
+      { "name": "Gambito de dama y e4", "moves": "d4 c6 c4 d5 Nc3 Nf6 e4 dxe4" },
+      { "name": "Gambito de dama y e4 tarde", "moves": "d4 c6 c4 d5 Nc3 Nf6 Nf3 e6 e4 dxe4" },
+      { "name": "Contra 1.b4", "moves": "b4 c6 Bb2 d5 e3 Nf6 Nf3 e6 a3 Be7" },
+      { "name": "Contra 1.f4", "moves": "f4 c6 Nf3 d5 e3 Nf6 Be2 e6 O-O Be7" }
+    ] },
+  { "id": "bullet-jobava", "name": "Ataque Jobava", "side": "w", "when": "w", "role": "Para atacar tú primero",
+    "idea": "Un Londres con el caballo en c3. Cuando saltas a b5, el caballo y el alfil de f4 atacan juntos c7. Su dama sola no basta para defenderlo, y si no lo ve cae la torre de a8.",
+    "plan": "Enroca y mete un caballo en e5. Si él enrocó con …g6, lleva la dama a d2 y cambia su alfil con Bh6.",
+    "rules": [
+      { "when": "Si juega …g6, …e6 o …Nc6", "play": "Nb5.", "why": "Amenaza Nxc7+, que ataca al rey y a la torre." },
+      { "when": "Si ya jugó …a6 o …c6", "play": "e3, Nf3, Bd3 y enroque.", "why": "Tu caballo no puede ir a b5: sigue el orden." },
+      { "when": "Si juega …c5", "play": "e3. Si luego saca …Nc6 o …Qb6, Nb5.", "why": "Su peón ya no está en c7, y tu caballo entra por ahí o por d6." },
+      { "when": "Si saca el alfil a f5 o g4", "play": "f3. Contra …Bf5 sigues con g4 y h4.", "why": "Echas al alfil y ganas tiempo para atacar." },
+      { "when": "Si empieza con …Nf6 y …g6", "play": "e4, Be3, Qd2 y Bh6.", "why": "Cambias el alfil que defiende a su rey." },
+      { "when": "Si responde 1…e5", "play": "dxe5, Nf3, Nc3 y e4, igual que en el Londres.", "why": "Te quedas el peón y tu alfil sigue en casa." },
+      { "when": "Si responde 1…c5", "play": "d5 y luego e4.", "why": "Ocupas el centro y le falta sitio." }
+    ],
+    "attacks": [
+      { "when": "Si clava tu caballo con …Bb4", "play": "e3 y Ne2. Si es con jaque porque tu caballo está en b5, c3.", "why": "Tu caballo de c3 queda defendido dos veces." },
+      { "when": "Si te cambia el caballo con …Ne4", "play": "Nxe4 y e3.", "why": "Su peón de e4 se queda solo." },
+      { "when": "Si salta a por tu alfil con …Nh5", "play": "Be5.", "why": "Sigue mirando a c7 y, si lo echa con …f6, debilita a su rey." }
+    ],
+    "lines": [
+      { "name": "Lo normal: …a6 y …e6", "moves": "d4 d5 Nc3 Nf6 Bf4 a6 e3 e6 Nf3 Be7 Bd3 O-O O-O" },
+      { "name": "Regalo: la torre de a8", "moves": "d4 d5 Nc3 Nf6 Bf4 g6 Nb5 Bg7 Nxc7+ Kf8 Nxa8" },
+      { "name": "Contra …g6 y …Na6", "moves": "d4 d5 Nc3 Nf6 Bf4 g6 Nb5 Na6 e3 Bg7 Nf3" },
+      { "name": "Contra …e6 y …Na6", "moves": "d4 d5 Nc3 Nf6 Bf4 e6 Nb5 Na6 e3 Be7 Nf3 O-O Be2" },
+      { "name": "Contra …e6 y …Bd6", "moves": "d4 d5 Nc3 Nf6 Bf4 e6 Nb5 Bd6 Nxd6+ cxd6 e3" },
+      { "name": "Contra …e6 y …Bb4+", "moves": "d4 d5 Nc3 Nf6 Bf4 e6 Nb5 Bb4+ c3 Ba5 Nf3" },
+      { "name": "Contra …c6", "moves": "d4 d5 Nc3 Nf6 Bf4 c6 e3 Bf5 Bd3 Bxd3 Qxd3 e6 Nf3" },
+      { "name": "Contra …Nc6", "moves": "d4 d5 Nc3 Nf6 Bf4 Nc6 Nb5 e5 Bxe5" },
+      { "name": "Contra …Bf5", "moves": "d4 d5 Nc3 Nf6 Bf4 Bf5 f3 e6 g4 Bg6 h4" },
+      { "name": "Contra …Bf5 en la segunda", "moves": "d4 d5 Nc3 Bf5 f3" },
+      { "name": "Contra …Bg4", "moves": "d4 d5 Nc3 Nf6 Bf4 Bg4 f3" },
+      { "name": "Contra …c5 y cambia", "moves": "d4 d5 Nc3 Nf6 Bf4 c5 e3 cxd4 exd4 a6 Nf3 Nc6 Bd3" },
+      { "name": "Contra …c5 y …Nc6", "moves": "d4 d5 Nc3 Nf6 Bf4 c5 e3 Nc6 Nb5 e5 Bxe5" },
+      { "name": "Contra …c5 y …Qb6", "moves": "d4 d5 Nc3 Nf6 Bf4 c5 e3 Qb6 Nb5 Na6 Nf3" },
+      { "name": "Contra …e5 en la segunda", "moves": "d4 d5 Nc3 e5 dxe5 d4 Ne4" },
+      { "name": "Clavada con …Bb4", "moves": "d4 d5 Nc3 e6 Bf4 Bb4 e3 Nf6 Ne2" },
+      { "name": "Salta con …Ne4", "moves": "d4 d5 Nc3 Nf6 Bf4 Ne4 Nxe4 dxe4 e3" },
+      { "name": "Salta con …Nh5", "moves": "d4 d5 Nc3 Nf6 Bf4 Nh5 Be5" },
+      { "name": "Contra …g6 sin …d5", "moves": "d4 Nf6 Nc3 g6 e4 d6 Be3 Bg7 Qd2 O-O Bh6" },
+      { "name": "Contra 1…Nf6 y …e6", "moves": "d4 Nf6 Nc3 e6 e4 d5 e5 Nfd7 f4" },
+      { "name": "Contra 1…e6 y …Bb4", "moves": "d4 e6 Nc3 Bb4 e4 d5 e5" },
+      { "name": "Contra 1…c5", "moves": "d4 c5 d5 d6 e4 Nf6 Nc3" },
+      { "name": "Contra 1…e5 y …Qe7", "moves": "d4 e5 dxe5 Nc6 Nf3 Qe7 Nc3 Nxe5 e4" },
+      { "name": "Contra 1…e5 y …d6", "moves": "d4 e5 dxe5 d6 exd6 Bxd6 Nf3 Nf6 Nc3 O-O e4" },
+      { "name": "Contra 1…f5", "moves": "d4 f5 Nc3 Nf6 Bg5" }
+    ] },
+  { "id": "bullet-escandinava", "name": "Escandinava", "side": "b", "when": "e4", "role": "Para cortarle el ataque desde la primera",
+    "idea": "Contra 1.e4, golpeas el centro ya con …d5: se acabaron el mate del pastor, la Italiana y el Gambito de Rey. Luego es el mismo dibujo que la Caro-Kann: …c6, …Bf5 y …e6.",
+    "plan": "Con …Nbd7, …Be7 y el enroque ya estás listo. El peón de c6 le deja a tu dama el camino de vuelta a d8 o c7.",
+    "rules": [
+      { "when": "Si ataca tu dama con Nc3", "play": "…Qa5 y sigue el orden.", "why": "Desde a5 la dama estorba y no la alcanza fácil." },
+      { "when": "Si no la ataca", "play": "Déjala en d5 y saca …Nf6, …c6, …Bf5 y …e6.", "why": "Solo la mueves cuando la atacan." },
+      { "when": "Si la ataca con c4", "play": "…Qd8.", "why": "Su peón de d4 queda más débil." },
+      { "when": "Si avanza a e5", "play": "…Bf5, …e6 y …c5.", "why": "Es una Caro-Kann en la que …c5 llega de una vez." },
+      { "when": "Si juega 2.Nc3", "play": "…dxe4 y …Bf5. Si lo ataca con Ng3, …Bg6.", "why": "Sacas el alfil atacando a su caballo." }
+    ],
+    "attacks": [
+      { "when": "Si te ofrece un peón con 2.d4", "play": "…dxe4, …Nf6 y …Bf5. Si juega f3, …exf3.", "why": "Quedas con un peón de más y las piezas fuera." },
+      { "when": "Si recaptura en f3 con la dama", "play": "…Qxd4 y, si la ataca con Be3, …Qg4.", "why": "Le ofreces cambiar damas y se queda sin ataque." },
+      { "when": "Si apunta a f7 con Bc4 y Qf3", "play": "…Nc6 y luego …Ne5.", "why": "El caballo ataca a la vez al alfil y a la dama." },
+      { "when": "Si te ofrece un peón con b4", "play": "…Qxb4 y, si la ataca con Rb1, …Qd6.", "why": "Te quedas el peón y la dama sale a tiempo." },
+      { "when": "Si persigue tu alfil con g4 y h4", "play": "…Bg6 y …Nbd7.", "why": "Con …e6 jugado, tu centro aguanta." }
+    ],
+    "lines": [
+      { "name": "Lo normal", "moves": "e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6 Bc4 Bf5 Bd2 e6 O-O Nbd7" },
+      { "name": "Sin d4", "moves": "e4 d5 exd5 Qxd5 Nc3 Qa5 Nf3 Nf6 Bc4 c6 O-O Bf5 d3 e6" },
+      { "name": "No ataca tu dama", "moves": "e4 d5 exd5 Qxd5 Nf3 Nf6 Be2 c6 O-O Bf5 d4 e6" },
+      { "name": "Ataca con c4", "moves": "e4 d5 exd5 Qxd5 d4 Nf6 c4 Qd8 Nc3 e6 Nf3 Be7" },
+      { "name": "Ataca con c4 más tarde", "moves": "e4 d5 exd5 Qxd5 d4 Nf6 Nf3 c6 c4 Qd8" },
+      { "name": "Avanza a e5", "moves": "e4 d5 e5 Bf5 d4 e6 Nf3 c5 c3 Nc6" },
+      { "name": "Avanza a e5 y g4", "moves": "e4 d5 e5 Bf5 g4 Bg6 h4 h5" },
+      { "name": "Juega 2.Nc3", "moves": "e4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 Nf3 Nf6" },
+      { "name": "Gambito 2.d4 y f3", "moves": "e4 d5 d4 dxe4 Nc3 Nf6 f3 exf3 Nxf3 Bf5 Bc4 e6" },
+      { "name": "Gambito 2.d4 y Qxf3", "moves": "e4 d5 d4 dxe4 Nc3 Nf6 f3 exf3 Qxf3 Qxd4 Be3 Qg4" },
+      { "name": "Gambito 2.d4 y Bg5", "moves": "e4 d5 d4 dxe4 Nc3 Nf6 Bg5 Bf5" },
+      { "name": "Gambito 2.d4 y Bc4", "moves": "e4 d5 d4 dxe4 Nc3 Nf6 Bc4 Bf5" },
+      { "name": "Ataque Bc4 y Qf3", "moves": "e4 d5 exd5 Qxd5 Nc3 Qa5 Bc4 Nf6 Qf3 Nc6 Nge2 Ne5" },
+      { "name": "Ataque b4", "moves": "e4 d5 exd5 Qxd5 Nc3 Qa5 b4 Qxb4 Rb1 Qd6" },
+      { "name": "Ataque Ne5, g4 y h4", "moves": "e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6 Bc4 Bf5 Ne5 e6 g4 Bg6 h4 Nbd7" },
+      { "name": "Ataque Bd2 y Nd5", "moves": "e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Bd2 c6 Bc4 Bf5 Nd5 Qd8" },
+      { "name": "Ataque 2.Qh5", "moves": "e4 d5 Qh5 Nf6" },
+      { "name": "Ataque 2.Qf3", "moves": "e4 d5 Qf3 dxe4 Qxe4 Nf6" },
+      { "name": "Cambia damas en f3", "moves": "e4 d5 exd5 Qxd5 Qf3 Qxf3 Nxf3 Nf6" },
+      { "name": "Jaque 2.Bb5+", "moves": "e4 d5 Bb5+ c6" },
+      { "name": "Regalo: 2.Bc4", "moves": "e4 d5 Bc4 dxc4" }
+    ] },
+  { "id": "bullet-india", "name": "India de Rey", "side": "b", "when": "d4", "role": "Para enrocar en cinco jugadas",
+    "idea": "Contra 1.d4, 1.c4 y 1.Nf3. Cinco jugadas que casi nunca cambian: …Nf6, …g6, …Bg7, …d6 y el enroque. Le dejas el centro y luego se lo rompes. Contra 1.e4 usa otra: ahí e5 echa a tu caballo.",
+    "plan": "Con el rey a salvo, golpea el centro: …e5 si tiene el peón en e4 y el caballo en f3; si no, …c5.",
+    "rules": [
+      { "when": "Si pone el peón en e4 con el caballo ya en f3", "play": "…e5.", "why": "Es la ruptura de siempre: abre camino a tus piezas." },
+      { "when": "Si juega el Londres (Bf4 y e3)", "play": "…c5 después del enroque.", "why": "Atacas d4 y b2." },
+      { "when": "Si toma en f6 con el alfil", "play": "…exf6, …Bg7 y enroque.", "why": "Tienes los dos alfiles y ninguna prisa." },
+      { "when": "Si juega 2.e4 o 2.g4 sin defenderlo", "play": "…Nxe4 o …Nxg4.", "why": "Es un peón gratis: por eso no hagas premove de …g6." }
+    ],
+    "attacks": [
+      { "when": "Si empuja e5 contra tu caballo", "play": "…dxe5 y, si retoma, …Qxd1+.", "why": "Sin damas se acaba el ataque." },
+      { "when": "Si lanza los peones con f4", "play": "Enroca y …c5.", "why": "Su centro es grande pero queda sin apoyo." },
+      { "when": "Si lanza h4 para abrir la columna", "play": "…h5.", "why": "Le frenas el peón antes de que abra la columna hacia tu rey." },
+      { "when": "Si prepara Bh6 con Be3 y Qd2", "play": "Enroca, …c6 y …b5.", "why": "Si enroca largo, tus peones llegan a su rey." }
+    ],
+    "lines": [
+      { "name": "Lo normal", "moves": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 O-O Nc6" },
+      { "name": "Contra el Londres", "moves": "d4 Nf6 Bf4 g6 e3 Bg7 Nf3 d6 h3 O-O Be2 c5" },
+      { "name": "Contra Nf3 y Bg5", "moves": "d4 Nf6 Nf3 g6 Bg5 Bg7 e3 d6 Bd3 O-O O-O c5" },
+      { "name": "Toma en f6", "moves": "d4 Nf6 Bg5 g6 Bxf6 exf6 e3 Bg7 Nf3 O-O" },
+      { "name": "Contra Bg5 y Qd2", "moves": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Bg5 O-O Qd2 c5" },
+      { "name": "Ataque e5", "moves": "d4 Nf6 Nc3 g6 e4 d6 e5 dxe5 dxe5 Qxd1+ Nxd1 Nd5" },
+      { "name": "Ataque e5 con c4", "moves": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 e5 dxe5 dxe5 Qxd1+ Nxd1 Ng4" },
+      { "name": "Ataque con cuatro peones", "moves": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 f4 O-O Nf3 c5 d5 e6" },
+      { "name": "Ataque f4", "moves": "d4 Nf6 Nc3 g6 e4 d6 f4 Bg7 Nf3 O-O Bd3 c5" },
+      { "name": "Ataque h4 con c4", "moves": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 h4 h5" },
+      { "name": "Ataque h4 sin c4", "moves": "d4 Nf6 Nc3 g6 e4 d6 h4 h5 Nf3 Bg7" },
+      { "name": "Ataque Be3, Qd2 y Bh6", "moves": "d4 Nf6 Nc3 g6 e4 d6 Be3 Bg7 Qd2 O-O O-O-O c6 Bh6 b5" },
+      { "name": "Ataque Bc4 y e5", "moves": "d4 Nf6 Nc3 g6 e4 d6 Bc4 Bg7 Nf3 O-O e5 dxe5 dxe5 Qxd1+" },
+      { "name": "Contra f3", "moves": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 f3 O-O Be3 c5" },
+      { "name": "Regalo: 2.g4", "moves": "d4 Nf6 g4 Nxg4 e4 d6" },
+      { "name": "Regalo: 2.e4", "moves": "d4 Nf6 e4 Nxe4" },
+      { "name": "Contra 1.c4", "moves": "c4 Nf6 Nc3 g6 g3 Bg7 Bg2 d6 Nf3 O-O" },
+      { "name": "Contra 1.Nf3", "moves": "Nf3 Nf6 g3 g6 Bg2 Bg7 O-O d6 d4 O-O" },
+      { "name": "Contra 1.f4", "moves": "f4 Nf6 Nf3 g6 e3 Bg7 Be2 d6 O-O O-O" }
     ] }
 ]

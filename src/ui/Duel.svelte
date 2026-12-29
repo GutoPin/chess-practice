@@ -26,7 +26,7 @@
   const { from, moves, side, elo, minutes, onleave }: Props = $props()
   const RESULTS = { win: 'Ganaste', draw: 'Tablas', loss: 'Perdiste' }
   const NOTES: Record<Chance['kind'], string> = {
-    mate: 'Tu rival falló: remata', dentro: 'Ya estás dentro: sigue así', ahora: 'Puedes jugarlo ya', trampa: 'Mate, si tu rival falla', luego: 'Vas hacia él',
+    mate: 'Tu rival falló: remata', dentro: 'Ya estás dentro: sigue así', ahora: 'Puedes jugarlo ya', trampa: 'Mate, si tu rival falla', luego: 'Vas de camino',
   }
 
   const custom = untrack(() => from !== DEFAULT_POSITION)

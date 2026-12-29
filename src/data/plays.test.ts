@@ -3,18 +3,46 @@ import { expect, it } from 'vitest'
 import { chancesAt, openingReply } from './finder'
 import { Trainer } from '../domain/training'
 import { findCard, pack, situationOf, starters } from './plays'
-import { groups, mates } from './repertoire'
+import { core, findGroup, groups, mainLines, mates } from './repertoire'
 
 const cards = pack.map((p) => findCard(p.id)!)
 
 it('todo el grupo inicial existe, y ningún nombre de mate choca con un gambito', () => {
   expect(cards.map((c) => c?.id)).toEqual(pack.map((p) => p.id))
-  expect(starters.length).toBeGreaterThan(5)
+  expect(starters).toEqual([
+    'queens-gambit', 'bullet-caro', 'vienna-gambit', 'Mate del pastor', 'Mate de Légal',
+    'Mate ahogado de la Siciliana', 'Mate ahogado de la Caro-Kann', 'indian-defense-budapest-gambit',
+  ])
   expect(mates.filter((m) => groups.some((g) => g.id === m.name))).toEqual([])
   expect(new Set(cards.map(situationOf))).toEqual(new Set([
     'Si responde 1…e5', 'Si responde 1…c5 (Siciliana)', 'Si responde 1…e6 (Francesa)', 'Si responde 1…c6 (Caro-Kann)',
-    'Si responde 1…d5 (Escandinava)', 'Si abre 1.e4', 'Si abre 1.d4',
+    'Si responde 1…d5 (Escandinava)', 'Si abre 1.e4', 'Si abre 1.d4', 'Si abres 1.d4',
   ]))
+})
+
+it('cada apertura principal tiene una sola respuesta por posición y sus castigos ganan lo que dicen', () => {
+  const value: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
+  for (const { id, traps } of core) {
+    const { side, lines, entry } = findCard(id)!
+    const answers = new Map<string, string>()
+    for (const { moves, offered, slip } of lines) {
+      const game = new Chess()
+      for (const san of moves.split(' ')) {
+        const at = game.fen().split(' ').slice(0, 4).join(' ')
+        if (game.turn() === side) {
+          expect(answers.get(at) ?? san, `${moves}: ${at}`).toBe(san)
+          answers.set(at, san)
+        }
+        expect(game.move(san).san, moves).toBe(san)
+      }
+      expect(game.turn(), `${moves} acaba con tu jugada`).not.toBe(side)
+      expect(moves.split(' ')[offered - 1], moves).toBe(entry.at(-1))
+      if (slip !== undefined) expect([slip % 2 ? 'b' : 'w', slip < moves.split(' ').length - 1], moves).toEqual([side === 'w' ? 'b' : 'w', true])
+      const trap = traps.find((t) => t.moves === moves)
+      if (trap) expect(game.board().flat().reduce((n, p) => n + (p ? (p.color === side ? 1 : -1) * value[p.type] : 0), 0), trap.name).toBe(trap.gain)
+    }
+    expect(mainLines(findGroup(id)!).length, id).toBeGreaterThan(10)
+  }
 })
 
 it('siguiendo los consejos se llega a cada jugada y, si el rival falla, se aprovecha', () => {
@@ -50,6 +78,12 @@ it('en partida sale lo urgente primero y tus jugadas por delante', () => {
   expect(at('e4 e5 Bc4 Nc6 Qh5 Nf6', 'w')[0]).toMatchObject({ kind: 'mate', san: 'Qxf7#', steps: 1 })
   expect(at('e4 e5', 'w', ['kings-gambit'])[0]).toMatchObject({ id: 'kings-gambit', kind: 'ahora', san: 'f4' })
   expect(at('e4 e5', 'w', ['danish-gambit']).findIndex((c) => c.id === 'danish-gambit')).toBeGreaterThanOrEqual(0)
+  expect(at('', 'w', ['queens-gambit'])[0]).toMatchObject({ id: 'queens-gambit', san: 'd4' })
+  // El grupo principal dice lo mismo en partida que en el entrenador.
+  expect(at('e4 e5 Nc3 Nc6', 'w', ['vienna-gambit']).find((c) => c.id === 'vienna-gambit')?.san).toBe('Bc4')
+  expect(at('e4', 'b', ['bullet-caro']).find((c) => c.id === 'bullet-caro')).toMatchObject({ kind: 'luego', san: 'c6' })
+  expect(at('e4 c6 d4 d5 e5', 'b', ['bullet-caro']).find((c) => c.id === 'bullet-caro')).toMatchObject({ kind: 'dentro', san: 'Bf5' })
+  expect(at('e4', 'b').some((c) => c.id === 'bullet-caro')).toBe(false)
   expect(at('a3 a6 h3 h6 a4 a5 h4 h5 Ra3 Ra6 Rhh3 Rhh6', 'w')).toEqual([])
 })
 

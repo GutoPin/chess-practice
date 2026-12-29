@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
   import { Session, type Mode } from '../app/session.svelte'
-  import { nameAt, noteOf, offerOf, shortName, systems, titleOf, trapsOf, type Group, type Side, type Trap } from '../data/repertoire'
+  import { coreOf, mainLines, nameAt, noteOf, offerOf, shortName, systems, titleOf, trapsOf, type Group, type Side, type Trap } from '../data/repertoire'
   import { formatScore, outlook } from '../domain/judge'
   import { buildTree } from '../domain/tree'
   import { progress } from '../infra/progress.svelte'
@@ -18,7 +18,8 @@
   const g = group
   const note = systems.find((s) => s.id === g.id) ?? noteOf(g)
   const traps = trapsOf(g)
-  const family = buildTree(g.lines)
+  const main = mainLines(g)
+  const family = buildTree(main)
   /** null: todo el gambito; el rival rota las variantes. */
   type Choice = { kind: 'line' | 'trap'; at: number } | null
   const [, , open, nth] = route.parts
@@ -64,7 +65,7 @@
       ? buildTree([{ moves: traps[choice!.at].moves, book: 99 }])
       : line ? buildTree([line]) : family
     return {
-      tree, family: trap ? undefined : family, mode, side, note: keyMoment,
+      tree, family: trap ? undefined : choice && choice.at >= main.length ? buildTree(g.lines) : family, mode, side, note: keyMoment,
       ending: trap ? `${outcome(traps[choice!.at])}.` : unresolved,
       onfinish: (moves: string, clean: boolean) => { if (trap) usage.trap(g.id, clean); else progress.record(moves, clean) },
     }
@@ -97,7 +98,7 @@
     session.start(options(session.mode === 'motor' ? 'practicar' : session.mode))
   }
   function another() {
-    const others = g.lines.map((_, i) => i).filter((i) => g.lines.length === 1 || choice?.kind !== 'line' || i !== choice.at)
+    const others = main.map((_, i) => i).filter((i) => main.length === 1 || choice?.kind !== 'line' || i !== choice.at)
     const pending = others.filter((i) => !progress.learned(g.lines[i].moves))
     const pool = pending.length ? pending : others
     choose({ kind: 'line', at: pool[Math.floor(Math.random() * pool.length)] }, 'practicar')
@@ -110,7 +111,7 @@
     <h1>{titleOf(g)}</h1>
     <p>{session.name ?? pickedName}</p>
   </div>
-  {#if g.gambit}<div class="strip"><PickButton id={g.id} title={titleOf(g)} /><a class="btn" href="#/bot/{g.id}">Contra el bot</a></div>{/if}
+  {#if g.gambit || coreOf(g.id)}<div class="strip"><PickButton id={g.id} title={titleOf(g)} /><a class="btn" href="#/bot/{g.id}">Contra el bot</a></div>{/if}
   <div class="strip" role="group" aria-label="Modo">
     <button class="btn" aria-pressed={session.mode === 'ver'} onclick={() => setMode('ver')}>Ver</button>
     <button class="btn" aria-pressed={session.mode === 'practicar'} onclick={() => setMode('practicar')}>Practicar</button>
@@ -139,6 +140,7 @@
           <span>Todas las variantes</span><small>El rival elige al azar</small>
         </button></li>
         {#each g.lines as line, i (line.moves)}
+          {#if i === g.core}<li class="rest">Más teoría, menos común</li>{/if}
           <li><button aria-current={choice?.kind === 'line' && choice.at === i} onclick={() => choose({ kind: 'line', at: i })}>
             <span>{shortName(line, g)}</span>
             <small>{progress.learned(line.moves) ? 'Aprendida' : progress.due(line.moves) ? 'Para repasar' : progress.cards[line.moves] ? 'En progreso' : 'Nueva'}</small>
@@ -205,6 +207,7 @@
   aside li button[aria-current='true'] { background: var(--selected); }
   aside li button:focus-visible { outline-offset: -3px; }
   small { font-size: 0.85rem; color: var(--soft); }
+  .rest { padding: 1rem 0.7rem 0.35rem; font-weight: 600; }
   .tabs { display: grid; grid-template-columns: 1fr 1fr; position: sticky; top: 0; background: var(--bg); }
   .tabs button { min-height: 2.75rem; border: 0; border-bottom: 3px solid var(--line); background: none; font-weight: 600; cursor: pointer; }
   .tabs button[aria-pressed='true'] { border-color: var(--red); }

@@ -9,7 +9,9 @@
   import { route } from './router.svelte'
 
   // El identificador es también la dirección donde se repasa esa línea.
-  const openings = systems.flatMap((s) => s.lines.map((l, i) => ({ id: `g/${s.id}/practicar/${i}`, name: s.name, side: s.side, moves: l.moves })))
+  /** Al venir de una apertura se practica solo esa. */
+  let only = route.parts[2]
+  const openings = () => systems.filter((s) => !only || s.id === only).flatMap((s) => s.lines.map((l, i) => ({ id: `g/${s.id}/practicar/${i}`, name: s.name, side: s.side, moves: l.moves })))
 
   interface Drill { id: string; name: string; seconds: number; task: string; why: string; source?: (p: Puzzle[]) => TaskSource; each?: boolean }
   const DRILLS: Drill[] = [
@@ -17,7 +19,7 @@
     { id: 'gratis', name: 'Pieza gratis', seconds: 90, task: 'Captura una pieza que el rival no pueda recapturar.', why: 'Las piezas regaladas deciden la mayoría de partidas rápidas.', source: freePiece },
     { id: 'mate', name: 'Mate en 1', seconds: 90, task: 'Da jaque mate en una jugada.', why: 'Rematar al instante evita perder por tiempo una partida ganada.', source: mateInOne },
     { id: 'tactica', name: 'Táctica en subida', seconds: 180, task: 'Encuentra la mejor jugada. Cada acierto sube el nivel.', why: 'Reconocer dobles, clavadas y descubiertas a la primera.', source: risingTactics },
-    { id: 'apertura', name: 'Apertura relámpago', seconds: 60, task: 'Juega tu apertura para bullet sin pararte. Cuenta cada jugada.', why: 'Si las ocho primeras salen solas, te queda reloj para pensar después.', source: () => openingRun(openings), each: true },
+    { id: 'apertura', name: 'Apertura relámpago', seconds: 60, task: 'Juega tu apertura para bullet sin pararte. Cuenta cada jugada.', why: 'Si las ocho primeras salen solas, te queda reloj para pensar después.', source: () => openingRun(openings()), each: true },
   ]
 
   let puzzles = $state.raw<Puzzle[]>()
@@ -64,6 +66,7 @@
   if (route.parts[1] === 'apertura') start(DRILLS.at(-1)!)
 
   function quit() {
+    only = ''
     round?.dispose()
     round = undefined
   }

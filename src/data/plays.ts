@@ -1,17 +1,14 @@
 import type { Play } from '../domain/training'
-import { boardAfter, findGroup, mates, mateUrl, noteOf, offerOf, titleOf, trapsOf, type Group, type Trap } from './repertoire'
+import { boardAfter, core, coreOf, entryPly, findGroup, mainLines, mates, mateUrl, noteOf, offerOf, systems, titleOf, trapsOf, type Advice, type Group, type Trap } from './repertoire'
 import data from './pack.json'
 
-/** Consejos escritos a mano: cuándo conviene, qué se gana y qué hacer si el rival no cae. */
-interface Advice { id: string; first?: boolean; when: string; win: string; else: string }
-
-/** Grupo inicial para 500–800 de Elo, comprobado con el motor. `first`: las que vienen elegidas. */
-export const pack: Advice[] = data
-export const starters = pack.filter((p) => p.first).map((p) => p.id)
+/** Jugadas con consejo, comprobadas con el motor: las que tienen `role` forman el grupo para llegar a 1000 y vienen elegidas. */
+export const pack: Advice[] = [...core, ...data]
+export const starters = pack.filter((p) => p.role).map((p) => p.id)
 
 /** Los gambitos se identifican por su `id` y los mates por su nombre. */
 export interface Card extends Play {
-  title: string; kind: 'Gambito' | 'Mate'; url: string
+  title: string; kind: 'Gambito' | 'Apertura' | 'Mate'; url: string
   /** Jugadas hasta entrar, desde el principio. */
   entry: string[]
   /** Posición que la resume: el gambito ofrecido o el mate dado. */
@@ -23,15 +20,17 @@ export interface Card extends Play {
 const startsWith = (moves: string, start: string) => `${moves} `.startsWith(`${start} `)
 
 function gambitCard(g: Group): Card {
+  const root = coreOf(g.id)?.root ?? g.root
+  const note = noteOf(g) ?? systems.find((s) => s.id === g.id)
   const traps = trapsOf(g).filter((t) => t.side === g.side)
   // Hay líneas de teoría que pasan por el mismo error que una trampa: también avisan.
   const slipOf = (moves: string) => traps.find((t) => startsWith(moves, t.moves.split(' ').slice(0, t.slip + 1).join(' ')))?.slip
   return {
-    id: g.id, side: g.side, title: titleOf(g), kind: 'Gambito', url: `#/g/${g.id}`, entry: g.root.split(' '), fen: g.fen, last: g.last,
-    idea: noteOf(g)?.idea, plan: noteOf(g)?.plan,
+    id: g.id, side: g.side, title: titleOf(g), kind: g.gambit ? 'Gambito' : 'Apertura', url: `#/g/${g.id}`, entry: root.split(' '), ...boardAfter(root),
+    idea: note?.idea, plan: note?.plan,
     lines: [
-      ...g.lines.map(({ moves, offered }) => ({ moves, offered, slip: slipOf(moves) })),
-      ...traps.map(({ moves, slip }) => ({ moves, slip, offered: offerOf(g, moves) ?? slip })),
+      ...mainLines(g).map(({ moves, offered }) => ({ moves, offered: offered || entryPly(moves, root), slip: slipOf(moves) })),
+      ...traps.map(({ moves, slip }) => ({ moves, slip, offered: offerOf(g, moves) || entryPly(moves, root) || slip })),
     ],
   }
 }

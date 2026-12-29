@@ -5,7 +5,7 @@
   import { Session } from '../app/session.svelte'
   import { gambitsPlayed } from '../data/finder'
   import { findCard, numbered, type Card } from '../data/plays'
-  import { findGroup, titleOf, type Side } from '../data/repertoire'
+  import { coreOf, findGroup, titleOf, type Side } from '../data/repertoire'
   import { Trainer } from '../domain/training'
   import { buildTree } from '../domain/tree'
   import type { Result } from '../domain/usage'
@@ -108,11 +108,11 @@
     if ((!tip || !card) && chances.some((c) => c.taken)) return { title: '¡Aprovechada!', text: 'Ya sacaste lo que buscabas. Ahora cambia piezas, enroca y no regales nada.' }
     if (!tip || !card) return {
       title: 'Aquí ya no hay guion',
-      text: last?.advice ? `${last.title}: ${last.advice.else}` : 'Juega normal: saca piezas, enroca y mira qué deja suelto el rival.',
+      text: last?.advice && !coreOf(last.id) ? `${last.title}: ${last.advice.else}` : 'Juega normal: saca piezas, enroca y mira qué deja suelto el rival.',
     }
     if (tip.kind === 'ahora') return {
       hot: true, title: tip.fresh ? '¡Tu rival falló!' : 'Vas bien, remata',
-      text: level === 1 ? `Sale «${card.title}». Busca la jugada en el tablero.` : `«${card.title}». ${card.advice?.win ?? ''}`,
+      text: level === 1 ? `Sale «${card.title}». Busca la jugada en el tablero.` : `«${card.title}». ${coreOf(card.id) ? 'Castígalo con la jugada marcada.' : card.advice?.win ?? ''}`,
     }
     if (tip.kind === 'dentro') return { title: `Estás dentro: ${card.title}`, text: card.plan ?? card.advice?.win ?? 'Sigue sacando piezas.' }
     return { title: `${card === game?.target ? 'Objetivo' : 'Puede salir'}: ${card.title}`, text: card.advice?.when ?? card.idea ?? 'Sigue el camino hasta entrar.' }

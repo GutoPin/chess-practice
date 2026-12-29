@@ -5,24 +5,36 @@ import { knightChecks } from '../domain/knight'
 import { systems } from './repertoire'
 import tips from './tips.json'
 
-it('cada posición de las aperturas para bullet tiene una sola respuesta', () => {
-  const answers = new Map<string, string>()
-  for (const { side, lines } of systems) for (const { name, moves } of lines) {
-    const game = new Chess()
-    for (const san of moves.split(' ')) {
-      const at = game.fen().split(' ').slice(0, 4).join(' ')
-      if (game.turn() === side) {
-        expect(answers.get(at) ?? san, `${name}: ${at}`).toBe(san)
-        answers.set(at, san)
+it('en cada apertura para bullet, una posición tiene una sola respuesta', () => {
+  // Las seguras van juntas: Caro-Kann y Triángulo comparten principio.
+  const safe = new Map<string, string>()
+  for (const { side, lines, role } of systems) {
+    const answers = role.startsWith('Segura') ? safe : new Map<string, string>()
+    for (const { name, moves } of lines) {
+      const game = new Chess()
+      for (const san of moves.split(' ')) {
+        const at = game.fen().split(' ').slice(0, 4).join(' ')
+        if (game.turn() === side) {
+          expect(answers.get(at) ?? san, `${name}: ${at}`).toBe(san)
+          answers.set(at, san)
+        }
+        expect(game.move(san).san, name).toBe(san)
       }
-      expect(game.move(san).san, name).toBe(san)
+      expect(game.turn(), `${name} acaba con tu jugada`).not.toBe(side)
     }
-    expect(game.turn(), `${name} acaba con tu jugada`).not.toBe(side)
   }
 })
 
-it('con negras siempre se empieza por c6 y d5, como dice el consejo del premove', () => {
+it('hay una segura y otra con más pelea para cada caso', () => {
+  for (const when of ['w', 'e4', 'd4']) expect(systems.filter((s) => s.when === when).map((s) => s.role.startsWith('Segura')), when).toEqual([true, false])
+  // La Escandinava es para 1.e4 y la India para lo demás, como dice el consejo del reloj.
   for (const s of systems) if (s.side === 'b') for (const { moves } of s.lines) {
+    if (s.id !== 'bullet-triangulo') expect(moves.startsWith('e4'), moves).toBe(s.when === 'e4')
+  }
+})
+
+it('con la Caro-Kann y el Triángulo siempre se empieza por c6 y d5, como dice el consejo del premove', () => {
+  for (const s of systems) if (s.side === 'b' && s.role.startsWith('Segura')) for (const { moves } of s.lines) {
     const [, first, , second] = moves.split(' ')
     expect([first, second]).toEqual(['c6', 'd5'])
   }
