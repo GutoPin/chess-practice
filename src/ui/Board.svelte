@@ -2,7 +2,7 @@
   import { Chessground } from 'chessground'
   import type { Api } from 'chessground/api'
   import type { Key } from 'chessground/types'
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import type { MoveInput } from '../app/session.svelte'
   import type { Side } from '../data/repertoire'
   import type { Grade } from '../domain/grade'
@@ -15,6 +15,8 @@
     lastMove?: [string, string]
     revision?: number
     movable?: Side
+    /** Deja preparar tu jugada mientras piensa el rival. */
+    premove?: boolean
     dests?: Map<string, string[]>
     check?: boolean
     arrow?: [string, string]
@@ -26,7 +28,7 @@
     /** Edición libre: cualquier pieza a cualquier casilla, o fuera para quitarla. Fijo desde que se monta. */
     onedit?: (board: string) => void
   }
-  const { fen, side, lastMove, revision = 0, movable, dests, check = false, arrow, flash, badge, label, onmove, onedit }: Props = $props()
+  const { fen, side, lastMove, revision = 0, movable, premove = false, dests, check = false, arrow, flash, badge, label, onmove, onedit }: Props = $props()
 
   let host: HTMLDivElement
   let frame: HTMLDivElement
@@ -36,10 +38,11 @@
   const color = (s: Side) => (s === 'w' ? 'white' : 'black')
   const PROMOTIONS = [['q', 'queen', 'Dama'], ['r', 'rook', 'Torre'], ['b', 'bishop', 'Alfil'], ['n', 'knight', 'Caballo']]
 
-  function moved(from: string, to: string) {
-    const pawn = api!.state.pieces.get(to as Key)?.role === 'pawn'
-    if (pawn && /[18]$/.test(to)) promoting = { from, to }
-    else onmove?.({ from, to })
+  function moved(from: string, to: string, meta?: { premove: boolean }) {
+    const promotes = api!.state.pieces.get(to as Key)?.role === 'pawn' && /[18]$/.test(to)
+    // Un premove no puede pararse a preguntar: corona dama.
+    if (promotes && !meta?.premove) promoting = { from, to }
+    else onmove?.({ from, to, promotion: promotes ? 'q' : undefined })
   }
 
   function promote(promotion: string) {
@@ -55,7 +58,6 @@
       autoCastle: !onedit,
       draggable: { deleteOnDropOff: !!onedit },
       events: { change: () => onedit?.(api!.getFen()) },
-      premovable: { enabled: false },
       drawable: { enabled: false },
       highlight: { lastMove: true, check: true },
     })
@@ -72,12 +74,15 @@
       lastMove: lastMove as Key[] | undefined,
       check,
       viewOnly: !onmove && !onedit,
+      premovable: { enabled: premove },
       movable: {
-        color: onedit ? 'both' : movable && color(movable),
+        color: onedit ? 'both' : movable ? color(movable) : premove ? color(side) : undefined,
         dests: (movable ? dests : undefined) as Map<Key, Key[]> | undefined,
         events: { after: onedit ? undefined : moved },
       },
     })
+    if (premove && movable) untrack(() => api?.playPremove())
+    else if (!premove) api?.cancelPremove()
   })
 
   $effect(() => {

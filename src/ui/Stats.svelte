@@ -14,7 +14,7 @@
   const max = $derived(Math.max(5, ...rows.map((r) => Math.max(r.practice, r.total))))
   const unused = $derived(rows.filter((r) => r.practice && !r.total).slice(0, 5))
   const untrained = $derived(rows.filter((r) => r.total && !r.practice).slice(0, 5))
-  const bots = $derived(Object.entries(usage.data.bot).sort((a, b) => +a[0] - +b[0]))
+  const bots = $derived(Object.entries(usage.data.bot).sort((a, b) => parseInt(a[0]) - parseInt(b[0])))
 
   const name = (r: Row) => titleOf(findGroup(r.id)!)
   const times = (n: number) => `${n} ${n === 1 ? 'vez' : 'veces'}`

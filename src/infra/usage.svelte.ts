@@ -5,7 +5,7 @@ const KEY = 'gambitos.uso.v1'
 export type Help = 'guia' | 'sorpresa'
 type Tries = Record<string, { seen: number; missed: number }>
 /** `chances`: ocasiones de usar una de tus jugadas contra el bot. */
-interface Stored { uses: Use[]; traps: Tries; chances: Tries; bot: Record<string, Record<Result, number>>; elo?: number; help?: Help }
+interface Stored { uses: Use[]; traps: Tries; chances: Tries; bot: Record<string, Record<Result, number>>; elo?: number; help?: Help; minutes?: number }
 
 function load(): Stored {
   const empty: Stored = { uses: [], traps: {}, chances: {}, bot: {} }
@@ -48,16 +48,16 @@ class Usage {
   chance = (play: string, taken: boolean) => this.count('chances', play, taken)
 
   /** Últimos ajustes de la partida contra el bot. */
-  prefer(elo: number, help: Help) {
-    this.data.elo = elo
-    this.data.help = help
+  prefer(last: Pick<Stored, 'elo' | 'help' | 'minutes'>) {
+    Object.assign(this.data, last)
     this.save()
   }
 
-  /** Marcador contra el bot de cada Elo. */
-  bot(elo: number, result: Result) {
-    const score = this.data.bot[elo] ?? { win: 0, draw: 0, loss: 0 }
-    this.data.bot[elo] = { ...score, [result]: score[result] + 1 }
+  /** Marcador contra el bot de cada Elo; con reloj va aparte, porque perder por tiempo no es lo mismo. */
+  bot(elo: number, minutes: number, result: Result) {
+    const key = minutes ? `${elo} a ${minutes} min` : String(elo)
+    const score = this.data.bot[key] ?? { win: 0, draw: 0, loss: 0 }
+    this.data.bot[key] = { ...score, [result]: score[result] + 1 }
     this.save()
   }
 }

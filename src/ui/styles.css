@@ -100,6 +100,10 @@ cg-board square.selected { background: rgb(247 197 60 / 0.75); }
 cg-board square.move-dest { background: radial-gradient(rgb(40 20 14 / 0.42) 21%, transparent 22%); }
 cg-board square.oc.move-dest { background: radial-gradient(transparent 0 76%, rgb(40 20 14 / 0.45) 78%); }
 cg-board square.move-dest:hover { background: rgb(40 20 14 / 0.3); }
+/* Azul: que la jugada preparada no se confunda con la última hecha. */
+cg-board square.current-premove { background: rgb(38 92 168 / 0.72); }
+cg-board square.premove-dest { background: radial-gradient(rgb(38 92 168 / 0.75) 21%, transparent 22%); }
+cg-board square.oc.premove-dest { background: radial-gradient(transparent 0 76%, rgb(38 92 168 / 0.75) 78%); }
 /* El tablero ya es rojizo: el jaque lleva un núcleo casi blanco para que se vea. */
 cg-board square.check { background: radial-gradient(#fff2c4 0 18%, #ff3b1f 48%, rgb(214 20 0 / 0.55) 74%, transparent 90%); }
 .cg-wrap coords { font: 600 0.7rem/1 'Rubik Variable', sans-serif; opacity: 1; }

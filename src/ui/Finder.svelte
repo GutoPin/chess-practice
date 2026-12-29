@@ -10,7 +10,9 @@
   import { analyse } from '../infra/engine'
   import { usage } from '../infra/usage.svelte'
   import Board from './Board.svelte'
+  import Duel from './Duel.svelte'
   import Editor from './Editor.svelte'
+  import Rival from './Rival.svelte'
   import { route } from './router.svelte'
 
   const PAGE = 10
@@ -35,6 +37,10 @@
   let start = $state(startFromUrl())
   let moves = $state(fromUrl())
   let editing = $state(false)
+  /** `ajustes`: eligiendo bot y reloj. `juego`: jugando contra él. */
+  let bot = $state<'ajustes' | 'juego'>()
+  let elo = $state(usage.data.elo ?? 800)
+  let minutes = $state(usage.data.minutes ?? 0)
   let typed = $state('')
   let error = $state('')
   let revision = $state(0)
@@ -94,7 +100,8 @@
   let advice = $state<Advice | 'pensando' | 'error'>()
   $effect(() => {
     const over = !position.dests.size
-    if (!myTurn || over) return void (advice = undefined)
+    // Jugando contra el bot, el motor es para él.
+    if (!myTurn || over || bot === 'juego') return void (advice = undefined)
     const wanted = (inside.find((r) => r.next.length) ?? now[0])?.next[0]
     let stale = false
     advice = 'pensando'
@@ -140,6 +147,19 @@
     }
   }
 
+  function startBot(e: SubmitEvent) {
+    e.preventDefault()
+    usage.prefer({ elo, minutes })
+    bot = 'juego'
+  }
+
+  /** La partida se queda en el tablero para repasarla jugada a jugada. */
+  function leaveBot(played: string[]) {
+    bot = undefined
+    if (!custom) counted = new Set(gambitsPlayed(played, side))
+    update(played)
+  }
+
   function choose(next: Side) {
     side = next
     update(moves)
@@ -170,19 +190,35 @@
   </li>
 {/snippet}
 
+{#if bot === 'juego'}
+  <Duel from={start} {moves} {side} {elo} {minutes} onleave={leaveBot} />
+{:else}
 <div class="top">
   <div>
-    <h1>¿Qué gambito entra aquí?</h1>
-    <p>Mete las jugadas, o pon una partida ya empezada, y mira qué jugar, qué gambito entra y dónde atacar. Para estudiar o jugar contra bots: en partidas en línea contra personas, usar ayuda es trampa.</p>
+    <h1>En partida</h1>
+    <p>Juega contra un bot, o mueve tú los dos lados, y mira qué gambitos y mates rápidos te entran. En partidas en línea contra personas, usar ayuda es trampa.</p>
   </div>
   <div class="sides">
-    {#if !editing}<button class="btn main" onclick={() => (editing = true)}>Poner una partida empezada</button>{/if}
+    {#if !editing}
+      <button class="btn main" aria-expanded={bot === 'ajustes'} disabled={!position.dests.size} onclick={() => (bot = bot ? undefined : 'ajustes')}>Jugar contra un bot</button>
+      <button class="btn" onclick={() => { editing = true; bot = undefined }}>Poner una partida empezada</button>
+    {/if}
     <div class="sides" role="group" aria-label="Tu color">
       <button class="btn" aria-pressed={side === 'w'} onclick={() => choose('w')}>Con blancas</button>
       <button class="btn" aria-pressed={side === 'b'} onclick={() => choose('b')}>Con negras</button>
     </div>
   </div>
 </div>
+
+{#if bot}
+  <form class="bot" onsubmit={startBot}>
+    <Rival bind:elo bind:minutes />
+    <div class="go">
+      <button class="btn main big">Empezar con {side === 'w' ? 'blancas' : 'negras'}</button>
+      <p>{moves.length || custom ? 'Sigue desde lo que hay en el tablero.' : 'Desde el principio.'}</p>
+    </div>
+  </form>
+{/if}
 
 {#if editing}
   <Editor fen={position.fen} {side} ondone={(fen) => { side = fen.split(' ')[1] as Side; newGame(fen) }} oncancel={() => (editing = false)} />
@@ -288,8 +324,12 @@
   </div>
 </div>
 {/if}
+{/if}
 
 <style>
+  .bot { display: grid; grid-template-columns: 1.2fr 1fr auto; align-items: start; gap: 1rem 2rem; margin-bottom: 1.3rem; padding: 1.1rem 1.35rem; border-radius: var(--radius); background: var(--panel); }
+  .go p { margin-top: 0.4rem; color: var(--soft); font-size: 0.95rem; }
+  .go .btn { width: 100%; }
   .top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.8rem 2rem; margin-bottom: 1.1rem; }
   .top p { color: var(--soft); margin-top: 0.2rem; }
   .sides, .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -325,5 +365,6 @@
   @media (max-width: 860px) {
     .layout { grid-template-columns: minmax(0, 1fr); }
     .game { position: static; }
+    .bot { grid-template-columns: minmax(0, 1fr); }
   }
 </style>

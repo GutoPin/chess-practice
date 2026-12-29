@@ -2,6 +2,8 @@
   // Mesa de juego: tablero, planilla, comentario y controles de una sesión.
   import type { Snippet } from 'svelte'
   import { ELOS } from '../domain/bot'
+  import { clockText, isLow } from '../domain/clock'
+  import type { Side } from '../data/repertoire'
   import type { Session } from '../app/session.svelte'
   import Board from './Board.svelte'
   import { moveNumber, type Mark } from './marks'
@@ -39,17 +41,23 @@
 
 <svelte:window {onkeydown} />
 
-{#snippet player(name: string, color: string, turn: boolean)}
-  <p class={['player', { turn }]}><span class="cg-wrap"><piece class="{color} king"></piece></span>{name}{#if turn}<small>{name === 'Tú' ? 'Te toca' : 'Pensando…'}</small>{/if}</p>
+{#snippet player(name: string, color: Side, turn: boolean)}
+  <p class={['player', { turn }]}>
+    <span class="cg-wrap"><piece class="{color === 'w' ? 'white' : 'black'} king"></piece></span>{name}
+    {#if turn}<small>{name === 'Tú' ? 'Te toca' : 'Pensando…'}</small>{/if}
+    {#if session.clock}
+      <span class={['clock', { on: session.clock.running === color, low: isLow(session.clock.left[color]) }]} role="timer" aria-label="Reloj: {name}">{clockText(session.clock.left[color])}</span>
+    {/if}
+  </p>
 {/snippet}
 
 <div class="table">
   <div class={['board', { named: rival }]}>
-    {#if rival}{@render player(rival, session.side === 'w' ? 'black' : 'white', session.thinking)}{/if}
+    {#if rival}{@render player(rival, session.side === 'w' ? 'b' : 'w', session.thinking)}{/if}
     <Board fen={session.fen} side={session.side} lastMove={session.lastMove} revision={session.revision}
-      movable={session.movable} dests={session.dests} check={session.inCheck} arrow={session.arrow}
+      movable={session.movable} premove={!!session.clock && !session.finished} dests={session.dests} check={session.inCheck} arrow={session.arrow}
       flash={session.flash} badge={session.badge} label="Tablero: {title}" onmove={(m) => session.move(m)} />
-    {#if rival}{@render player('Tú', session.side === 'w' ? 'white' : 'black', !!session.movable)}{/if}
+    {#if rival}{@render player('Tú', session.side, !!session.movable)}{/if}
   </div>
 
   <div class="side">
@@ -79,7 +87,7 @@
           {#if !session.finished}<button class="btn" onclick={() => session.hint()} disabled={!session.movable}>Pista</button>{/if}
           <button class="btn" onclick={session.restart}>Repetir</button>
         {:else}
-          <button class="btn" onclick={() => session.undo()} disabled={session.thinking || (!!rival && session.finished)}>Deshacer</button>
+          {#if !session.clock}<button class="btn" onclick={() => session.undo()} disabled={session.thinking || (!!rival && session.finished)}>Deshacer</button>{/if}
           {#if !rival}
             <button class="btn" onclick={session.restart}>Volver a la línea</button>
             <label class="level">Elo del rival
@@ -103,9 +111,14 @@
   .board.named { max-width: max(20rem, calc(100dvh - 17.5rem)); }
   .player { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0; color: var(--soft); font-weight: 600; }
   .player.turn { color: var(--text); }
-  .player span { width: 2rem; height: 2rem; border-radius: 0.35rem; background: var(--sq-dark); }
+  .player .cg-wrap { width: 2rem; height: 2rem; border-radius: 0.35rem; background: var(--sq-dark); }
   .player piece { width: 100%; height: 100%; }
   .player small { margin-left: auto; padding: 0.15rem 0.6rem; border-radius: 0.35rem; background: var(--text); color: var(--rail); font-size: 0.85rem; }
+  .clock { margin-left: auto; min-width: 5.2rem; padding: 0.1rem 0.6rem; border-radius: 0.35rem; background: var(--panel); font-size: 1.45rem; font-variant-numeric: tabular-nums; text-align: center; }
+  .player small + .clock { margin-left: 0; }
+  .clock.on { background: var(--text); color: var(--rail); }
+  .clock.low { background: var(--bad-bg); color: var(--text); }
+  .clock.on.low { background: var(--red); color: #fff; }
   .side { display: flex; flex-direction: column; border-radius: var(--radius); overflow: hidden; background: var(--panel); }
   .side :global(.sheet) { height: 17rem; }
   .side:has(> :global(.coach)) :global(.sheet) { height: 12rem; }

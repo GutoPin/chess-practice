@@ -1,5 +1,6 @@
 import { Chess, type Move } from 'chess.js'
 import { isBook, nameAt, type Side } from '../data/repertoire'
+import { canMate, thinkTime } from '../domain/clock'
 import { GRADES, gradeMove, lifted, type Grade } from '../domain/grade'
 import { formatScore, outlook, verdict, type Verdict } from '../domain/judge'
 import type { Graded } from '../domain/report'
@@ -7,6 +8,7 @@ import type { Trainer } from '../domain/training'
 import { continuations, findNode, type TreeNode } from '../domain/tree'
 import type { Result } from '../domain/usage'
 import { analyse, botMove, type Analysis } from '../infra/engine'
+import { Clock } from './clock.svelte'
 
 export type Mode = 'ver' | 'practicar' | 'motor'
 export type Tone = 'info' | 'bien' | 'duda' | 'mal'
@@ -20,6 +22,10 @@ interface Options {
   side: Side
   mode: Mode
   fen?: string
+  /** Jugadas ya hechas: la partida sigue desde ahí. */
+  moves?: string[]
+  /** Reloj de la partida contra el bot, en minutos para cada uno. */
+  minutes?: number
   /** Ejercicio táctico: solo vale la solución (o cualquier mate). */
   puzzle?: boolean
   /** Acepta cualquier jugada que el motor vea tan buena como la esperada. */
@@ -35,6 +41,8 @@ interface Options {
   review?: Graded[]
   /** Guion del rival en las partidas contra el bot. Donde no llega, piensa el motor. */
   trainer?: Trainer
+  /** Cómo abre el rival, si no hay guion. Donde no conteste, piensa el motor. */
+  opening?: (fen: string) => string | undefined
 }
 
 const REPLY_MS = 420
@@ -69,6 +77,7 @@ export class Session {
   elo = $state(800)
   /** Cómo acabó la partida contra el motor. */
   result = $state<Result | undefined>()
+  clock = $state.raw<Clock | undefined>()
 
   private game = new Chess()
   private opts!: Options
@@ -122,6 +131,9 @@ export class Session {
     this.mistakes = 0
     this.finished = this.thinking = this.playing = false
     this.flash = this.baseline = this.standing = this.result = undefined
+    this.clock?.stop()
+    this.clock = opts.minutes ? new Clock(opts.minutes, (side) => this.flagged(side)) : undefined
+    for (const san of opts.moves ?? []) this.push(san)
     this.sync()
     this.feedback = {
       tone: 'info',
@@ -138,9 +150,11 @@ export class Session {
   dispose() {
     this.token++
     this.playing = false
+    this.clock?.stop()
   }
 
   move(input: MoveInput | string) {
+    this.clock?.tick()
     if (!this.movable) return
     const trial = new Chess(this.fen)
     let move: Move
@@ -248,9 +262,7 @@ export class Session {
 
   resign() {
     this.token++
-    this.thinking = false
-    this.finished = true
-    this.feedback = { tone: 'info', text: 'Te rendiste.' }
+    this.end('loss', { tone: 'info', text: `Te rendiste.${this.blame()}` })
   }
 
   undo() {
@@ -288,6 +300,7 @@ export class Session {
   private apply(san: string) {
     this.push(san)
     this.sync()
+    this.clock?.press(this.turn)
   }
 
   private sync() {
@@ -404,15 +417,44 @@ export class Session {
     }
   }
 
+  private end(result: Result, feedback: { tone: Tone; text: string }) {
+    this.clock?.stop()
+    this.arrow = undefined
+    this.thinking = false
+    this.finished = true
+    this.result = result
+    this.feedback = feedback
+  }
+
   private checkGameOver(): boolean {
     if (!this.game.isGameOver()) return false
-    this.finished = true
-    const won = this.game.isCheckmate() && this.turn !== this.side
-    this.result = won ? 'win' : this.game.isCheckmate() ? 'loss' : 'draw'
-    this.feedback = this.game.isCheckmate()
-      ? { tone: won ? 'bien' : 'mal', text: won ? '¡Jaque mate! Ganaste.' : 'Jaque mate. Ganó el motor.' }
-      : { tone: 'info', text: 'Tablas.' }
+    if (!this.game.isCheckmate()) this.end('draw', { tone: 'info', text: 'Tablas.' })
+    else if (this.turn !== this.side) this.end('win', { tone: 'bien', text: '¡Jaque mate! Ganaste.' })
+    else this.end('loss', { tone: 'mal', text: `Jaque mate. Ganó el motor.${this.blame()}` })
     return true
+  }
+
+  /** A `side` se le acabó el tiempo. */
+  private flagged(side: Side) {
+    const token = ++this.token
+    const mine = side === this.side
+    const who = mine ? 'Se te acabó el tiempo' : 'Al bot se le acabó el tiempo'
+    if (!canMate(this.fen, side === 'w' ? 'b' : 'w')) {
+      return this.end('draw', { tone: 'info', text: `${who}, pero ${mine ? 'al bot no le' : 'no te'} quedan piezas para dar mate: tablas.` })
+    }
+    this.end(mine ? 'loss' : 'win', mine ? { tone: 'mal', text: `${who}.` } : { tone: 'bien', text: `¡Ganaste! ${who}.` })
+    if (mine) this.baseline?.then(({ score }) => {
+      if (token === this.token) this.feedback.text += ` En el tablero: ${outlook(score).toLowerCase()}.`
+    }, () => { /* Sin motor basta con decir que fue el tiempo. */ })
+  }
+
+  /** El último fallo gordo, para saber qué costó la partida. */
+  private blame(): string {
+    const last = (level: Verdict) => this.entries.findLastIndex((e) => e.grade && GRADES[e.grade].level === level)
+    const at = last('grave') < 0 ? last('error') : last('grave')
+    if (at < 0) return ''
+    const ply = at + (this.firstTurn === 'b' ? 1 : 0)
+    return ` Tu último ${last('grave') < 0 ? 'error' : 'error grave'}: ${Math.floor(ply / 2) + 1}${ply % 2 ? '…' : '.'}${this.entries[at].san}.`
   }
 
   /** Mira la posición antes de que muevas, para medir tu jugada. Con la segunda opción se sabe si la mejor era la única. */
@@ -450,6 +492,7 @@ export class Session {
 
   private async replyFromEngine(judge?: { move: Move; before: Promise<Analysis> | undefined; plan?: ReturnType<Trainer['played']> }) {
     const token = this.token
+    const since = Date.now()
     this.thinking = true
     try {
       if (judge) {
@@ -473,15 +516,21 @@ export class Session {
         } else this.feedback = { tone: 'info', text: `${judge.move.san}: ${formatScore(-score)}: ${outlook(-score).toLowerCase()}.` }
         // Hay teoría con nombre que el motor no aprueba: se avisa en vez de aplaudirla.
         if (judge.plan === 'dentro' && weak) this.feedback.text += ' Sale en la teoría de tu gambito, pero aquí hay algo mejor.'
-        if (judge.plan === 'fuera' && kind !== 'buena') this.feedback = { tone: 'mal', text: `${this.feedback.text} Se te escapó una de tus jugadas: pulsa Deshacer y búscala.` }
+        if (judge.plan === 'fuera' && kind !== 'buena') this.feedback = { tone: 'mal', text: `${this.feedback.text} Se te escapó una de tus jugadas${this.clock ? '.' : ': pulsa Deshacer y búscala.'}` }
       }
-      const reply = this.opts.trainer?.reply(this.fen) ?? botMove(this.fen, this.elo)
-      const [best] = await Promise.all([reply, new Promise((done) => setTimeout(done, BOT_MS))])
+      const known = this.opts.trainer?.reply(this.fen) ?? this.opts.opening?.(this.fen)
+      // Lo que tardó en valorarse tu jugada ya cuenta como tiempo del bot.
+      // shortcut: en un aparato muy lento el bot se apura por valorar tus jugadas; hacerlo después de que mueva si llega a notarse.
+      const pause = this.clock ? thinkTime(this.clock.left[this.turn], !!known) - (Date.now() - since) : BOT_MS
+      const [best] = await Promise.all([known ?? botMove(this.fen, this.elo), new Promise((done) => setTimeout(done, pause))])
+      this.clock?.tick()
       if (token !== this.token) return
       this.apply(new Chess(this.fen).move(best).san)
       if (!this.checkGameOver()) this.measure()
     } catch {
-      if (token === this.token) this.feedback = { tone: 'mal', text: 'El motor no cargó. Recarga la página para volver a intentarlo.' }
+      if (token !== this.token) return
+      this.clock?.stop()
+      this.feedback = { tone: 'mal', text: 'El motor no cargó. Recarga la página para volver a intentarlo.' }
     } finally {
       if (token === this.token) this.thinking = false
     }

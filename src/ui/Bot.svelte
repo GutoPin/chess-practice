@@ -6,13 +6,13 @@
   import { gambitsPlayed } from '../data/finder'
   import { findCard, numbered, type Card } from '../data/plays'
   import { findGroup, titleOf, type Side } from '../data/repertoire'
-  import { ELOS } from '../domain/bot'
   import { Trainer } from '../domain/training'
   import { buildTree } from '../domain/tree'
   import type { Result } from '../domain/usage'
   import { picks } from '../infra/picks.svelte'
   import { usage, type Help } from '../infra/usage.svelte'
   import Board from './Board.svelte'
+  import Rival from './Rival.svelte'
   import { route } from './router.svelte'
   import Table from './Table.svelte'
 
@@ -27,8 +27,9 @@
   let choice = $state(asked?.id ?? '')
   let help = $state<Help>(usage.data.help ?? 'guia')
   let elo = $state(usage.data.elo ?? 800)
+  let minutes = $state(usage.data.minutes ?? 0)
   let color = $state<Side | ''>('')
-  let game = $state.raw<{ key: string; elo: number; help: Help; session: Session; trainer?: Trainer; target?: Card }>()
+  let game = $state.raw<{ key: string; elo: number; minutes: number; help: Help; session: Session; trainer?: Trainer; target?: Card }>()
   let result = $state<Result>()
 
   const chosen = $derived(free ? undefined : cards.find((c) => c.id === choice))
@@ -41,13 +42,13 @@
     game?.session.dispose()
     result = undefined
     mine = ''
-    usage.prefer(elo, help)
+    usage.prefer({ elo, help, minutes })
     const others = pool.filter((c) => c !== game?.target)
     const target = free ? undefined : chosen ?? any(others.length ? others : pool)
     const trainer = target && new Trainer(cards, target, usage.chance)
-    const session = new Session({ tree: buildTree([]), side: target?.side ?? (color || any<Side>(['w', 'b'])), mode: 'motor', trainer })
+    const session = new Session({ tree: buildTree([]), side: target?.side ?? (color || any<Side>(['w', 'b'])), mode: 'motor', trainer, minutes })
     session.elo = elo
-    game = { key: `bot-${Date.now()}`, elo, help, session, trainer, target }
+    game = { key: `bot-${Date.now()}`, elo, minutes, help, session, trainer, target }
     session.playOn()
   }
 
@@ -60,13 +61,8 @@
     if (!game || result) return
     result = r
     // Con guion el rival falla a propósito: esa victoria no mide tu nivel contra ese Elo.
-    if (!game.trainer) usage.bot(game.elo, r)
+    if (!game.trainer) usage.bot(game.elo, game.minutes, r)
     usage.game(game.key, 'bot', played, game.trainer ? undefined : r)
-  }
-
-  function resign() {
-    game?.session.resign()
-    end('loss')
   }
 
   $effect(() => {
@@ -126,10 +122,10 @@
 {#if game}
   <div class="top">
     <div>
-      <h1>{game.trainer ? 'Entrena tus jugadas' : `Bot de ${game.elo}`}</h1>
+      <h1>{game.trainer ? 'Entrena tus jugadas' : `Bot de ${game.elo}${game.minutes ? `, ${game.minutes} min` : ''}`}</h1>
       <p>{played.length ? `Has jugado: ${played.map((id) => titleOf(findGroup(id)!)).join(', ')}` : 'Aún no has jugado ningún gambito en esta partida.'}</p>
     </div>
-    {#if !result}<button class="btn" onclick={resign}>Rendirme</button>{/if}
+    {#if !result}<button class="btn" onclick={() => game?.session.resign()}>Rendirme</button>{/if}
     <button class="btn" onclick={leave}>Cambiar ajustes</button>
   </div>
   <Table session={game.session} title="Partida contra el bot" rival="Bot de {game.elo}" coach={game.trainer && advice}>
@@ -176,10 +172,7 @@
           {/each}
         </div>
       {/if}
-      <label><span>Elo del bot <strong>{elo}</strong></span>
-        <input type="range" min="0" max={ELOS.length - 1} value={ELOS.indexOf(elo)} aria-valuetext={String(elo)}
-          oninput={(e) => (elo = ELOS[+e.currentTarget.value])} />
-      </label>
+      <Rival bind:elo bind:minutes />
       <button class="btn main big" disabled={!free && !chosen && !pool.length}>Empezar partida</button>
       <p class="note">{!free && !chosen && !pool.length ? 'No tienes ninguna jugada marcada con ese color.' : 'El Elo es aproximado, no equivale exacto al de Chess.com.'}</p>
     </form>
@@ -212,11 +205,8 @@
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
   .pair + p { margin-top: 0.5rem; font-size: 0.95rem; }
   label { display: grid; gap: 0.35rem; font-weight: 600; }
-  label span { display: flex; justify-content: space-between; align-items: baseline; }
-  label strong { font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
   select { min-width: 0; width: 100%; font-weight: 400; }
   .entry strong { color: var(--text); }
-  input { width: 100%; min-height: 2rem; cursor: pointer; }
   .colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
   .note { font-size: 0.9rem; }
   .result { flex: 1 1 100%; font-size: 1.4rem; }
